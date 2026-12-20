@@ -39,6 +39,12 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - **Recipes we invented:** `supplement/recipes.csv`, for testing only, because the data has none. The newsletter may use only these. A real client must supply or approve recipes.
 - **Never say:** checked while typing, shown in a popup on approve or publish, and again by the server before sending.
 
+## Customer reviews: link check deliberately not built
+- **Rule:** `brand_voice.md` bars customer names, photos or reviews without written permission, so anything that reads as a review is held. The writer is told never to produce one.
+- **What you see:** when a post is held for this reason, the popup has a "Verify link" box marked *Preview, not active*. It shows where the step would sit. It sends and saves nothing, and never releases the post.
+- **Why it was skipped:** Millet Mama is fictional, so it has no listings or real reviews to check against. A link alone would also prove little: not who wrote the review, and not that permission was given.
+- **A real version would need:** the platform's official review API (no scraping), a match between the quoted text and the review, and a stored record of the customer's written permission.
+
 ## Known limits
 - We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
 - Telegram view counts are not available to bots (clicks are the proxy).
