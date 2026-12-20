@@ -49,7 +49,7 @@ Channel rules: {channel_brief}
 
 HARD RULES:
 - No health or medical claims of any kind, no weight-loss promises, never "sugar-free", no claims about effects on body or mind (focus, energy, fullness, feeling light or heavy), even in tips, no remarks about other snacks, no "guilt-free/superfood/miracle/detox/clean eating".
-- No customer names, quotes or reviews. No competitor mentions. No invented numbers, statistics or offer terms.
+- No customer names, quotes or reviews, named or unnamed: never write what a customer said, felt or did. Speak to the reader as 'you' instead. No competitor mentions. No invented numbers, statistics or offer terms.
 - Max {max_emoji} emojis, no ALL CAPS words, simple English, short sentences, one idea.
 - If the post needs a personal fact only the founder knows (a number, date, name, story detail), write [FOUNDER TO CONFIRM: what is needed] instead of inventing it.
 - Where a link belongs (soft call to action), write the literal token {{LINK}} exactly once.

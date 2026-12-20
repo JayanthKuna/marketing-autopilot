@@ -116,3 +116,17 @@ def test_more_never_say_wording_is_caught(text):
 def test_our_recipes_pass_the_brand_rules():
     for r in brand_context.recipes():
         assert not guardrails.banned_in(f"{r['name']} {r['steps']}"), r["name"]
+
+
+def _customer_flags(body):
+    return [f for f in guardrails.layer1({"channel": "telegram", "body": body})["hard"] if f["rule"] == "customer_content"]
+
+
+@pytest.mark.parametrize("body", ["A customer said they finished a long afternoon with our puffs.", "Customers tell us it is their desk favourite."])
+def test_unnamed_customer_reviews_are_held(body):
+    assert _customer_flags(body)
+
+
+@pytest.mark.parametrize("body", ["A crunchy way to finish a long afternoon.", "Our customer support team packs a smile.", "Tell us what you snack on."])
+def test_ordinary_warm_lines_pass(body):
+    assert not _customer_flags(body)

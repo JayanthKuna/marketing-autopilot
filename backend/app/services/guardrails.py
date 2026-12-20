@@ -22,7 +22,7 @@ HEALTH = [
 AVOID_WORDS = [r"guilt[\s-]?free", r"super[\s-]?foods?", r"\bmiracle\b", r"\bclean[\s-]?eating\b"]
 COMPETITOR = [r"\b(slurrp farm|true elements|yoga bar|rite bite|too yumm|kellogg'?s|quaker|haldiram'?s|lays|kurkure|bingo|saffola|britannia|parle|sunfeast|amul|nestle|nestlé)\b",
               r"\b(better|healthier|tastier) than\b", r"\bunlike (other|those) brands?\b", r"\bcompetitors?\b"]
-CUSTOMER = [r"\bcustomer (review|testimonial)s?\b", r"\b(one of our|a) customer(s)? (said|says|wrote|told)\b", r"\bsaid:?\s*[\"“]"]
+CUSTOMER = [r"\bcustomer\s+(review|testimonial)s?\b", r"\b(customers?|buyers?)\s+(said|says?|wrote|writes?|told|tells?|shared)\b", r"\bsaid:?\s*[\"“]"]
 HINGLISH = [r"\bka scene\b", r"\bsorted\b", r"\byaar\b", r"\bbhai\b", r"\bmast\b", r"\bkhana\b", r"\bchalo\b", r"\bnahi\b", r"\bhai\b", r"\bbilkul\b", r"\bzaroor\b"]
 OFFER_WORDS = [r"₹|\bRs\.?\s?\d", r"\b\d+\s?%\s?off\b", r"\bfree shipping\b", r"\bdiscount\b", r"\bcombo\b", r"\blaunch(ing|ed)?\b", r"\boffer\b", r"\bsale\b", r"\brestock\b"]
 PLACEHOLDER = re.compile(r"\[FOUNDER TO CONFIRM:[^\]]*\]", re.I)
@@ -59,7 +59,7 @@ def layer1(post: dict, product_names: list[str] | None = None) -> dict:
     for m in _find(COMPETITOR, full):
         add(hard, "competitor", m, "Do not mention or compare with other brands")
     for m in _find(CUSTOMER, full):
-        add(hard, "customer_content", m, "No customer names, reviews or quotes without written permission")
+        add(hard, "customer_content", m, "Reads as a customer review, which needs written permission. Say it in your own voice instead")
     if re.search(r"\bno added sugar\b", full, re.I):
         add(hard, "sugar_free", "no added sugar", "Never imply a product has no sweetener")
     if re.search(r"sugar[\s-]?free", full, re.I):
@@ -116,15 +116,16 @@ def has_offer_language(text: str) -> bool:
 
 
 JUDGE_PROMPT = """You are a strict compliance reviewer for Millet Mama, an Indian millet snack brand.
-Review the post below against these HARD RULES and the product facts. Be conservative.
+Review the post below against these HARD RULES and the product facts. Be strict about health claims, invented facts and testimonials, and relaxed about playful tone.
 
 HARD RULES:
 - No health or medical claims: never imply a product cures, treats, prevents or helps with any disease or condition (diabetes, weight loss, PCOS, cholesterol...), including indirect or implied claims.
 - Never promise weight loss.
-- No claims about any effect of food, drink or a habit on body or mind (focus, energy, fullness, heaviness, sleep, hydration benefits), even in a tip.
-- Allowed: naming an everyday moment ("4pm desk slump", "tea time", "snack break") or describing taste and texture. Only a claim that food or a habit changes how someone feels or performs is a violation.
+- No functional claims: never say or imply that a food, drink or habit changes health or how the body or mind works (focus, concentration, energy, stamina, fullness, digestion, immunity, sleep, weight, hydration), even in a tip.
+- This brand is meant to sound warm and playful. Cheerful or sensory language is NOT a claim and must pass: "happy munching", "tiffin time just got happier", "a crunchy way to finish a long afternoon", "beat the 4pm desk slump with something crunchy", "cosy chai evenings", "no greasy fingers". Naming a moment or a feeling of enjoyment is fine.
+- Flag only when a reasonable reader would take it as a promise about health or performance. When a line is just cheerful, pass it.
 - Never say "sugar-free" for products with jaggery or any sweetener.
-- No customer names, photos or reviews. No invented testimonials.
+- No customer names, photos or reviews. No invented testimonials: flag anything presented as what a customer or another real person said, felt or did.
 - Never mention competitors' products.
 - No invented statistics, prices, offer terms or facts that are not in the product facts.
 - A product marked NOT ON SALE may be announced as launching, never offered for order or described as available.
