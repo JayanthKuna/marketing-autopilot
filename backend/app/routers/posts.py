@@ -96,8 +96,14 @@ def approve(pid: str):
     post = _get(db, pid)
     if post["status"] not in ("draft", "failed", "missed", "needs_review", "approved"):
         raise HTTPException(409, f"Cannot approve a {post['status']} post")
+    status = "approved"
+    if post["status"] in ("draft", "approved") and post.get("scheduled_at"):
+        # The worker only publishes 'scheduled', so a planned post must move there on approval.
+        if datetime.fromisoformat(post["scheduled_at"]) <= _now():
+            raise HTTPException(409, "The planned time has passed. Pick a new time and use Approve & schedule.")
+        status = "scheduled"
     report = _require_clean(db, post)
-    return _upd(db, pid, status="approved", guardrail_report=report, error_kind=None, last_error=None)
+    return _upd(db, pid, status=status, guardrail_report=report, error_kind=None, last_error=None)
 
 
 class ScheduleIn(BaseModel):

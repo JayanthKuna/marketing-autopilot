@@ -15,8 +15,17 @@ Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supab
 9. **Secrets server-side.** The browser talks only to Next.js; a route handler adds `X-API-Key` and proxies to FastAPI. Login is one founder password setting an httpOnly cookie, checked in `proxy.ts`.
 10. **Images.** Per-generation toggle: none / AI image (Gemini image model, stored in a public Supabase bucket) / prompt for the designer. If the image model is unavailable the post silently becomes `prompt_only` and the UI shows the brief.
 
+## Data we created (not supplied by the client)
+The files in `data/` carry no dates, so we added our own in `backend/app/supplement/campaigns.json`. `data/` itself is unchanged.
+- **Season windows:** monsoon topic T11 June to September, exam topic T12 February to March.
+- **Launch and festival:** Ragi Choco Cookies launches 15 January 2027 (date from `topics.csv`; we assumed the year). The launch topic T24 runs until then and the Makar Sankranti gift box topic T28 until 14 January (verify the date). Before launch the writer and the reviewer are told the cookies are not on sale.
+- **Why:** without dates the planner could schedule a monsoon post in December or sell a product that is not out yet. A real client must confirm or replace all of these.
+
+## Channels and pillars
+The planner places a pillar only on the channels `content_pillars.csv` lists for it (Telegram stands in for WhatsApp). With Instagram not built and Telegram capped at one post a week, "Snack moments" cannot reach its 25% share on listed channels alone.
+
 ## Known limits
-- We moved from Brevo to Brevo: Brevo without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
+- We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
 - Telegram view counts are not available to bots (clicks are the proxy).
 - Gemini model names are env-configurable; the image model may be unavailable on free tiers.
 - Render's free tier sleeps; the cron ping is required for on-time publishing.

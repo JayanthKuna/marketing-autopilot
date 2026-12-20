@@ -7,8 +7,8 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
   const hasBody = !["GET", "HEAD"].includes(req.method);
   const r = await fetch(url, {
     method: req.method,
-    headers: { "content-type": "application/json", "x-api-key": process.env.APP_API_KEY ?? "" },
-    body: hasBody ? await req.text() : undefined,
+    headers: { "content-type": req.headers.get("content-type") ?? "application/json", "x-api-key": process.env.APP_API_KEY ?? "" },
+    body: hasBody ? await req.arrayBuffer() : undefined, // bytes, so file uploads survive
     cache: "no-store",
   }).catch(() => null);
   if (!r) return Response.json({ detail: "Backend unreachable" }, { status: 502 });

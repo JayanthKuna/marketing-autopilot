@@ -33,8 +33,9 @@ def _snapshot_subscribers():
 async def lifespan(app: FastAPI):
     s = get_settings()
     sched = BackgroundScheduler(timezone="UTC")
-    sched.add_job(_safe_tick, "interval", seconds=s.tick_seconds, max_instances=1, coalesce=True, id="tick")
-    sched.add_job(_snapshot_subscribers, "cron", hour=0, minute=30, id="subs")
+    if s.enable_worker:
+        sched.add_job(_safe_tick, "interval", seconds=s.tick_seconds, max_instances=1, coalesce=True, id="tick")
+        sched.add_job(_snapshot_subscribers, "cron", hour=0, minute=30, id="subs")
     sched.start()
     yield
     sched.shutdown(wait=False)

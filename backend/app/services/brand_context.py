@@ -1,7 +1,9 @@
 import csv
+from datetime import date
 from functools import lru_cache
 
 from ..config import DATA_DIR
+from . import campaigns
 
 
 def _csv(name: str) -> list[dict]:
@@ -47,6 +49,15 @@ def relevant_products(text: str) -> list[dict]:
 def _keywords(name: str) -> list[str]:
     n = name.lower().split("(")[0].strip()
     return [n] + [w for w in n.split() if w in {"chips", "puffs", "cookies", "namkeen", "breakfast", "tiffin", "gift", "choco"}]
+
+
+def product_line(p: dict, on: date) -> str:
+    """One catalogue fact line, flagged when the product is not yet on sale on that day."""
+    line = f"- {p['name']} (SKU {p['sku']}): Rs {p['price_inr']}, {p['pack_size']}, {p['key_facts']}, sweetened_with={p['sweetened_with']}"
+    launch = campaigns.unlaunched(on).get(p["sku"])
+    if launch:
+        line += f" [NOT ON SALE until {launch:%d %B %Y}: only say it is launching then, never that it can be ordered or bought]"
+    return line
 
 
 def pillar_names() -> list[str]:

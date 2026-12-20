@@ -1,15 +1,25 @@
-"""'Plan my week': pick topics by pillar share, skip recently used, respect channel cadence."""
+"""'Plan my content': pick topics by pillar share, only on a pillar's listed channels and in season."""
 from __future__ import annotations
 
 import random
 from datetime import datetime, timedelta, timezone
 
-from . import brand_context
+from . import brand_context, campaigns
+
+# Names used in content_pillars.csv -> our channel ids. Telegram stands in for WhatsApp.
+CHANNEL_NAMES = {"email": "email", "whatsapp": "telegram", "telegram": "telegram", "linkedin": "linkedin", "instagram": "instagram"}
 
 
-def pick_topics(db, n: int) -> list[dict]:
+def pillar_channels() -> dict[str, set[str]]:
+    return {p["pillar"]: {CHANNEL_NAMES.get(c.strip().lower(), c.strip().lower()) for c in p["best_channels"].split(";")}
+            for p in brand_context.pillars()}
+
+
+def pick_topics(db, slots: list[tuple[str, datetime]]) -> list[dict | None]:
+    """One topic (or None) per (channel, when) slot, in the same order."""
     topics = db.table("topics").select("*").execute().data
     shares = {p["pillar"]: p["share"] for p in brand_context.pillars()}
+    channels = pillar_channels()
     # pillar deficit over the last 30 days vs target share
     since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
     recent = db.table("posts").select("pillar").gte("created_at", since).execute().data
@@ -18,19 +28,22 @@ def pick_topics(db, n: int) -> list[dict]:
         if r["pillar"] in counts:
             counts[r["pillar"]] += 1
     total = max(sum(counts.values()), 1)
-    chosen: list[dict] = []
-    for _ in range(n):
-        order = sorted(shares, key=lambda k: counts[k] / total - shares[k])
-        for pillar in order:
-            pool = [t for t in topics if t["pillar"] == pillar and t not in chosen]
-            if pool:
-                pool.sort(key=lambda t: (t["times_used"], t["last_used_at"] or ""))
-                best = [t for t in pool if t["times_used"] == pool[0]["times_used"]]
-                t = random.choice(best)
-                chosen.append(t)
-                counts[pillar] += 1
-                total += 1
-                break
+    chosen: list[dict | None] = []
+    for channel, when in slots:
+        on = campaigns.ist_date(when)
+        pick = None
+        for pillar in sorted(shares, key=lambda k: counts[k] / total - shares[k]):
+            if channel not in channels[pillar]:
+                continue
+            pool = [t for t in topics if t["pillar"] == pillar and t not in chosen and campaigns.in_season(t.get("code"), on)]
+            if not pool:
+                continue
+            least = min(t["times_used"] for t in pool)
+            pick = random.choice([t for t in pool if t["times_used"] == least])
+            counts[pillar] += 1
+            total += 1
+            break
+        chosen.append(pick)
     return chosen
 
 

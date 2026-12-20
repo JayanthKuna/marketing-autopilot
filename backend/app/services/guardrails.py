@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..channels import CHANNELS, MAX_EMOJI, MAX_HASHTAGS_ALL
-from . import brand_context
+from . import brand_context, campaigns
 
 HEALTH = [
     r"\bdiabet\w*", r"\bweight[\s-]?loss\b", r"\blose weight\b", r"\bfat[\s-]?loss\b", r"\bPCOS\b", r"\bPCOD\b",
@@ -113,6 +113,7 @@ HARD RULES:
 - No customer names, photos or reviews. No invented testimonials.
 - Never mention competitors' products.
 - No invented statistics, prices, offer terms or facts that are not in the product facts.
+- A product marked NOT ON SALE may be announced as launching, never offered for order or described as available.
 - Avoid: guilt-free, superfood, miracle, detox, clean eating.
 
 PRODUCT FACTS:
@@ -131,8 +132,8 @@ JUDGE_SCHEMA = {"type": "object", "properties": {"pass": {"type": "boolean"}, "i
 
 def layer2(post: dict) -> dict:
     from . import llm
-    prods = "\n".join(f"- {p['name']}: Rs {p['price_inr']}, {p['pack_size']}, {p['key_facts']}, sweetened_with={p['sweetened_with']}"
-                      for p in brand_context.products())
+    on = campaigns.ist_date(post.get("scheduled_at"))
+    prods = "\n".join(brand_context.product_line(p, on) for p in brand_context.products())
     try:
         r = llm.generate_json(JUDGE_PROMPT.format(products=prods, channel=post["channel"], subject=post.get("subject") or "-",
                                                   body=post.get("body") or ""), JUDGE_SCHEMA, temperature=0.0)

@@ -1,9 +1,11 @@
 """Gemini content generator: one structured call per channel, then guardrails, risk level, tracked link, optional image."""
 from __future__ import annotations
 
+from datetime import date, datetime
+
 from ..channels import CHANNELS
 from ..config import get_settings
-from . import brand_context, guardrails, images, links, llm
+from . import brand_context, campaigns, guardrails, images, links, llm
 
 LOW_RISK_PILLARS = {"Millet 101", "Snack moments", "Behind the scenes"}
 
@@ -30,6 +32,7 @@ PRODUCT FACTS (the ONLY facts you may state about products; do not invent prices
 {products}
 
 TASK: Write one {channel_label} post.
+It will be published on {publish_date}. Do not mention a season, festival or event that does not fit that date.
 Content pillar: {pillar} ({pillar_desc})
 Topic: {topic}
 Channel rules: {channel_brief}
@@ -52,24 +55,26 @@ def _extra(pillar: str, channel: str) -> str:
     if pillar == "Founder journey":
         bits.append("Founder's voice, first person (Priya). A lesson or a story, no hard selling.")
     if pillar == "Offers and launches":
-        bits.append("Use only product facts given. Do not invent discounts, shipping terms or deadlines. Ragi Choco Cookies launch on 15 January.")
+        bits.append("Use only product facts given. Do not invent discounts, shipping terms or deadlines.")
     if channel == "email":
         bits.append("Structure: one main story, then a 'Product pick' paragraph, then a 'Try this' recipe or tip. Separate sections with blank lines.")
     return "\n".join(bits)
 
 
-def _products_text(topic_text: str) -> str:
-    return "\n".join(f"- {p['name']} (SKU {p['sku']}): Rs {p['price_inr']}, {p['pack_size']}, {p['key_facts']}, sweetened_with={p['sweetened_with']}"
-                     for p in brand_context.relevant_products(topic_text))
+def _products_text(topic_text: str, on: date) -> str:
+    return "\n".join(brand_context.product_line(p, on) for p in brand_context.relevant_products(topic_text))
 
 
-def generate_post(topic: dict, channel: str, image_mode: str = "none", feedback: str | None = None) -> dict:
+def generate_post(topic: dict, channel: str, image_mode: str = "none", feedback: str | None = None,
+                  publish_at: datetime | str | None = None) -> dict:
     ch = CHANNELS[channel]
     pillar = topic["pillar"]
     desc = next((p["description"] for p in brand_context.pillars() if p["pillar"] == pillar), "")
+    on = campaigns.ist_date(publish_at)
     prompt = PROMPT.format(
+        publish_date=f"{on:%A, %d %B %Y}",
         voice=brand_context.brand_voice(), company=brand_context.company_profile(),
-        products=_products_text(topic["topic"]), channel_label=ch["label"], pillar=pillar, pillar_desc=desc,
+        products=_products_text(topic["topic"], on), channel_label=ch["label"], pillar=pillar, pillar_desc=desc,
         topic=topic["topic"], channel_brief=ch["brief"], extra=_extra(pillar, channel) + (f"\nREVISION NOTE: {feedback}" if feedback else ""),
         max_emoji=2, hashtag_rule=f"at most {ch['max_hashtags']}" if ch["max_hashtags"] else "none (empty list)",
         subject_rule="under 50 characters" if ch["has_subject"] else "empty string",

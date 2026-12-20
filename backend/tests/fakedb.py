@@ -13,6 +13,7 @@ class Q:
     def insert(self, row): self.op, self.payload = "insert", row; return self
     def update(self, row): self.op, self.payload = "update", row; return self
     def eq(self, k, v): self.filters.append(lambda r: r.get(k) == v); return self
+    def gte(self, k, v): self.filters.append(lambda r: r.get(k) is not None and r[k] >= v); return self
     def lt(self, k, v): self.filters.append(lambda r: r.get(k) is not None and r[k] < v); return self
 
     def execute(self):

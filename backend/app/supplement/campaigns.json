@@ -1,0 +1,12 @@
+{
+  "_note": "Test data created by us: the files in data/ carry no dates. A real client must replace it. See BUILD_LOG.md.",
+  "topic_windows": {
+    "T11": { "from": "06-01", "to": "09-30", "why": "monsoon topic" },
+    "T12": { "from": "02-01", "to": "03-31", "why": "exam season" },
+    "T24": { "from": "2026-12-20", "to": "2027-01-15", "why": "Ragi Choco Cookies launch" },
+    "T28": { "from": "2026-12-20", "to": "2027-01-14", "why": "Makar Sankranti gift box (date to verify)" }
+  },
+  "launches": [
+    { "sku": "MM-RCC-05", "name": "Ragi Choco Cookies", "date": "2027-01-15" }
+  ]
+}

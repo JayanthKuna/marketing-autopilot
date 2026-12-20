@@ -25,7 +25,7 @@ def _settings(db) -> dict:
 def create_posts(db, topic: dict, channels: list[str], image_mode: str, scheduled: dict | None = None) -> list[dict]:
     settings = _settings(db)
     with ThreadPoolExecutor(max_workers=3) as ex:
-        drafts = list(ex.map(lambda c: generator.generate_post(topic, c, image_mode), channels))
+        drafts = list(ex.map(lambda c: generator.generate_post(topic, c, image_mode, publish_at=(scheduled or {}).get(c)), channels))
     out = []
     for d in drafts:
         if generator.can_auto_approve(d, settings):

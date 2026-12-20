@@ -33,13 +33,14 @@ class Settings(BaseSettings):
     test_subscriber_emails: str = ""
 
     public_backend_url: str = "http://localhost:8000"
-    shop_url: str = "https://milletmama.example"
+    shop_url: str = "https://themilletmama.com"
     frontend_origin: str = "http://localhost:3000"
     app_api_key: str = ""
     internal_tick_secret: str = ""
     tz_display: str = "Asia/Kolkata"
 
     # worker tuning
+    enable_worker: bool = True     # false on a laptop that shares the database with the deployed server
     tick_seconds: int = 30
     retry_backoff_minutes: str = "1,5,15"   # after attempt 1, 2, 3
     stale_lock_minutes: int = 5
