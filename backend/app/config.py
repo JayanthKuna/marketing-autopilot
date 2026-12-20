@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_channel_id: str = ""
     telegram_founder_chat_id: str = ""
+    telegram_channel_invite_url: str = ""   # optional; otherwise asked from Telegram
+    linkedin_profile_url: str = ""          # optional, shown on the tester page
 
     linkedin_client_id: str = ""
     linkedin_client_secret: str = ""

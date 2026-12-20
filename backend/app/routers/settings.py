@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -65,16 +67,33 @@ class SubIn(BaseModel):
     name: str | None = None
 
 
+MAX_SUBSCRIBERS = 5   # test list
+EMAIL = re.compile(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]{2,}")
+
+
+def _mask(email: str) -> str:
+    """Everyone shares one login, so full addresses are never sent back to the screen."""
+    name, _, domain = email.partition("@")
+    return f"{name[:2]}{'*' * max(len(name) - 2, 3)}@{domain}"
+
+
 @router.get("/subscribers")
 def subs():
-    return get_db().table("subscribers").select("id,email,name,active").order("created_at").execute().data
+    rows = get_db().table("subscribers").select("id,email,active").order("created_at").execute().data
+    return {"max": MAX_SUBSCRIBERS, "items": [{"id": r["id"], "email": _mask(r["email"]), "active": r["active"]} for r in rows]}
 
 
 @router.post("/subscribers")
 def add_sub(body: SubIn):
-    if "@" not in body.email:
-        raise HTTPException(400, "Invalid email")
-    return get_db().table("subscribers").upsert({"email": body.email.lower().strip(), "name": body.name, "active": True}, on_conflict="email").execute().data[0]
+    email = body.email.lower().strip()
+    if not EMAIL.fullmatch(email):
+        raise HTTPException(400, "Enter one valid email address")
+    db = get_db()
+    active = [r["email"] for r in db.table("subscribers").select("email").eq("active", True).execute().data]
+    if email not in active and len(active) >= MAX_SUBSCRIBERS:
+        raise HTTPException(409, f"The test list is full ({MAX_SUBSCRIBERS} addresses). Remove one first.")
+    db.table("subscribers").upsert({"email": email, "name": body.name, "active": True}, on_conflict="email").execute()
+    return {"ok": True}
 
 
 @router.delete("/subscribers/{sid}")

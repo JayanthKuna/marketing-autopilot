@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .deps import require_api_key
-from .routers import analytics, generate, images, plan, posts, public, settings, topics
+from .routers import analytics, generate, images, plan, posts, public, settings, testing, topics
 from .services import worker
 
 log = logging.getLogger("autopilot")
@@ -70,5 +70,5 @@ app = FastAPI(title="Millet Mama Autopilot", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[get_settings().frontend_origin], allow_methods=["*"], allow_headers=["*"])
 
 app.include_router(public.router)
-for r in (topics, generate, plan, posts, images, analytics, settings):
+for r in (topics, generate, plan, posts, images, analytics, settings, testing):
     app.include_router(r.router, prefix="/api", dependencies=[Depends(require_api_key)])

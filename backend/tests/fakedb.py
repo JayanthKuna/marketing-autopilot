@@ -12,6 +12,8 @@ class Q:
     def select(self, *_a, **_k): self.op = "select"; return self
     def insert(self, row): self.op, self.payload = "insert", row; return self
     def update(self, row): self.op, self.payload = "update", row; return self
+    def delete(self): self.op = "delete"; return self
+    def upsert(self, row, on_conflict): self.op, self.payload, self.key = "upsert", row, on_conflict; return self
     def eq(self, k, v): self.filters.append(lambda r: r.get(k) == v); return self
     def gte(self, k, v): self.filters.append(lambda r: r.get(k) is not None and r[k] >= v); return self
     def order(self, *_a, **_k): return self
@@ -24,7 +26,17 @@ class Q:
             row = {"id": str(uuid.uuid4()), **self.payload}
             rows.append(row)
             return type("R", (), {"data": [row]})
+        if self.op == "upsert":
+            found = [r for r in rows if r.get(self.key) == self.payload[self.key]]
+            for r in found:
+                r.update(self.payload)
+            if not found:
+                rows.append({"id": str(uuid.uuid4()), **self.payload})
+            return type("R", (), {"data": found or rows[-1:]})
         match = [r for r in rows if all(f(r) for f in self.filters)]
+        if self.op == "delete":
+            for r in match:
+                rows.remove(r)
         if self.op == "update":
             for r in match:
                 r.update(self.payload)

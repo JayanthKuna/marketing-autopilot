@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..config import get_settings
 from ..db import get_db
-from . import alerts, guardrails
+from . import alerts, guardrails, simulate
 from .publishers.base import PublishError, Publisher
 from .publishers.email import EmailPublisher
 from .publishers.linkedin import LinkedInPublisher
@@ -70,6 +70,9 @@ def process(db, post: dict, publisher: Publisher | None = None) -> str:
         return "failed"
 
     try:
+        fake = None if publisher else simulate.take(db)
+        if fake:
+            raise fake
         pub = publisher or get_publisher(post["channel"], db)
         res = pub.publish(post)
     except PublishError as e:

@@ -45,6 +45,12 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - **Upload and edit** happen in the browser (crop, rotate, brightness, contrast, caption). The caption is rule-checked and the founder confirms the right to use the picture. The app cannot detect a face or a customer in a photo.
 - Changing a picture on an approved post sends it back to draft.
 
+## Screens and testing aids
+- **Test audience:** at most 5 active addresses, enforced by the server; shown partly masked because testers share one login.
+- **Tester guide:** the Telegram invite link and QR (read from Telegram, or `TELEGRAM_CHANNEL_INVITE_URL`), so nobody is added by hand.
+- **Simulated failure:** testers cannot revoke our real tokens, so one click makes the next send fail with a server error (retried) or a revoked token (fails and alerts). It is labelled "Simulated" in the log and switches off after one use. It does not prove the platforms' real error replies, which the unit tests cover with faked responses.
+- **Time picker:** scroll wheels in IST.
+
 ## Customer reviews: link check deliberately not built
 - **Rule:** `brand_voice.md` bars customer names, photos or reviews without written permission, so anything that reads as a review is held. The writer is told never to produce one.
 - **What you see:** when a post is held for this reason, the popup has a "Verify link" box marked *Preview, not active*. It shows where the step would sit. It sends and saves nothing, and never releases the post.

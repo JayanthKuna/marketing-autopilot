@@ -1,12 +1,17 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PostCard } from "@/components/PostCard";
 import { PostEditor } from "@/components/PostEditor";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api } from "@/lib/api";
-import { CHANNELS } from "@/lib/channels";
+import { CHANNEL_COLOR, CHANNEL_IDS, CHANNELS } from "@/lib/channels";
 import { fmtTime, istDay } from "@/lib/time";
 import { SlotCard } from "@/components/SlotCard";
-import type { Post, Slot, Status } from "@/types";
+import type { Channel, Post, Slot, Status } from "@/types";
+
+type View = "month" | "week" | "list";
+interface Campaign { date: string; channel: Channel | null; label: string }
 
 const DOT: Record<Status, string> = {
   draft: "border-stone-400 bg-stone-100", approved: "border-sky-400 bg-sky-50", scheduled: "border-indigo-400 bg-indigo-50",
@@ -19,6 +24,12 @@ export default function Calendar() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [unscheduled, setUnscheduled] = useState<Post[]>([]);
   const [open, setOpen] = useState<Post | null>(null);
+  const [card, setCard] = useState<Post | null>(null);
+  const [view, setView] = useState<View>("month");
+  const [hidden, setHidden] = useState<Channel[]>([]);
+  const [status, setStatus] = useState("");
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  useEffect(() => { api<Campaign[]>("/campaigns").then(setCampaigns).catch(() => {}); }, []);
   const [weeks, setWeeks] = useState(2);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -40,13 +51,27 @@ export default function Calendar() {
 
   const byDay = useMemo(() => {
     const m: Record<string, Post[]> = {};
-    for (const p of posts) if (p.scheduled_at) (m[istDay(p.scheduled_at)] ||= []).push(p);
+    for (const p of posts)
+      if (p.scheduled_at && !hidden.includes(p.channel) && (!status || p.status === status)) (m[istDay(p.scheduled_at)] ||= []).push(p);
     return m;
-  }, [posts]);
+  }, [posts, hidden, status]);
 
   const today = istDay(new Date());
   const needsReview = [...unscheduled.filter((p) => p.status === "draft"), ...posts.filter((p) => p.status === "draft")];
   const todays = byDay[today] ?? [];
+
+  const shownSlots = slots.filter((s) => !hidden.includes(s.channel) && !status);
+  // Week view shows the week holding today, or the first week of another month.
+  const now = new Date();
+  const anchor = now.getMonth() === cursor.getMonth() && now.getFullYear() === cursor.getFullYear() ? now : cursor;
+  const anchorIndex = days.findIndex((d) => d.toDateString() === anchor.toDateString());
+  const weekStart = Math.max(0, anchorIndex - (anchorIndex % 7));
+  const shownDays = view === "week" ? days.slice(weekStart, weekStart + 7)
+    : view === "list" ? days.filter((d) => {
+      const k = d.toLocaleDateString("en-CA");
+      return d.getMonth() === cursor.getMonth() && (byDay[k] || shownSlots.some((s) => s.slot_date === k) || campaigns.some((c) => c.date === k));
+    })
+    : days;
 
   async function plan() {
     setPlanning(true); setMsg("Suggesting posts...");
@@ -71,32 +96,53 @@ export default function Calendar() {
       {msg && <p className="text-sm text-stone-600">{msg}</p>}
 
       <div className="grid gap-3 md:grid-cols-3">
-        <Strip title={`Today (${todays.length})`} posts={todays} onOpen={setOpen} empty="Nothing scheduled today" />
-        <Strip title={`Needs your review (${needsReview.length})`} posts={needsReview} onOpen={setOpen} empty="All caught up" />
-        <Strip title="Failed or missed" posts={posts.filter((p) => ["failed", "missed", "needs_review"].includes(p.status))} onOpen={setOpen} empty="No problems 🎉" />
+        <Strip title={`Today (${todays.length})`} posts={todays} onOpen={setCard} empty="Nothing scheduled today" />
+        <Strip title={`Needs your review (${needsReview.length})`} posts={needsReview} onOpen={setCard} empty="All caught up" />
+        <Strip title="Failed or missed" posts={posts.filter((p) => ["failed", "missed", "needs_review"].includes(p.status))} onOpen={setCard} empty="No problems 🎉" />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-        <div className="grid grid-cols-7 border-b bg-stone-50 text-center text-xs font-medium text-stone-500">
-          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="py-1.5">{d}</div>)}
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <div className="inline-flex overflow-hidden rounded-lg border border-stone-300">
+          {(["month", "week", "list"] as View[]).map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-1.5 capitalize ${view === v ? "bg-amber-700 text-white" : "bg-white"}`}>{v}</button>)}
         </div>
-        <div className="grid grid-cols-7">
-          {days.map((d) => {
+        {CHANNEL_IDS.map((c) => (
+          <button key={c} aria-pressed={!hidden.includes(c)} onClick={() => setHidden((h) => (h.includes(c) ? h.filter((x) => x !== c) : [...h, c]))}
+            className={`chip flex items-center gap-1.5 ${hidden.includes(c) ? "opacity-40" : ""}`}><span className={`h-2.5 w-2.5 rounded-full ${CHANNEL_COLOR[c]}`} />{CHANNELS[c].label}</button>
+        ))}
+        <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="rounded border px-2 py-1">
+          <option value="">All statuses</option>
+          {["draft", "scheduled", "published", "failed", "missed", "needs_review"].map((x) => <option key={x} value={x}>{x.replace("_", " ")}</option>)}
+        </select>
+        <span className="text-xs text-stone-500">Solid = post · dashed = suggestion</span>
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+        {view !== "list" && (
+          <div className="grid min-w-[640px] grid-cols-7 border-b bg-stone-50 text-center text-xs font-medium text-stone-500">
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="py-1.5">{d}</div>)}
+          </div>
+        )}
+        <div className={view === "list" ? "divide-y" : "grid min-w-[640px] grid-cols-7"}>
+          {view === "list" && shownDays.length === 0 && <p className="p-4 text-sm text-stone-500">Nothing this month with these filters.</p>}
+          {shownDays.map((d) => {
             const key = d.toLocaleDateString("en-CA");
-            const items = byDay[key] ?? [];
-            const inMonth = d.getMonth() === cursor.getMonth();
+            const inMonth = view !== "month" || d.getMonth() === cursor.getMonth();
+            const size = view === "list" ? "px-3 py-2" : `min-w-0 border-b border-r ${view === "week" ? "min-h-64" : "min-h-28"}`;
             return (
-              <div key={key} className={`min-h-24 border-b border-r p-1 ${inMonth ? "" : "bg-stone-50 text-stone-400"} ${key === today ? "bg-amber-50" : ""}`}>
-                <div className="text-xs">{d.getDate()}</div>
-                {items.map((p) => (
-                  <button key={p.id} onClick={() => setOpen(p)} className={`mt-1 block w-full truncate rounded border-l-4 px-1 py-0.5 text-left text-[11px] ${DOT[p.status]}`}>
-                    {CHANNELS[p.channel].icon} {p.scheduled_at && fmtTime(p.scheduled_at)} {p.subject ?? p.body.slice(0, 20)}
+              <div key={key} className={`group p-1 ${size} ${inMonth ? "" : "bg-stone-50 text-stone-400"} ${key === today ? "bg-amber-50" : ""}`}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className={key === today ? "font-bold text-amber-800" : ""}>{view === "list" ? d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : d.getDate()}</span>
+                  {key >= today && <Link href={`/studio?on=${key}`} aria-label={`New post on ${key}`} title="New post on this day" className="px-1 text-base leading-none text-stone-400 hover:text-amber-800 focus:opacity-100 group-hover:opacity-100 md:opacity-0">+</Link>}
+                </div>
+                {campaigns.filter((c) => c.date === key && !c.channel).map((c) => <div key={c.label} className="mt-1 rounded bg-rose-100 px-1 text-[11px] text-rose-800">🚀 {c.label}</div>)}
+                {(byDay[key] ?? []).map((p) => (
+                  <button key={p.id} onClick={() => setCard(p)} title={`${p.status.replace("_", " ")}: ${p.subject ?? p.body}`} className={`mt-1 flex w-full items-center gap-1 rounded border-l-4 px-1 py-0.5 text-left text-[11px] ${DOT[p.status]}`}>
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${CHANNEL_COLOR[p.channel]}`} /><span className="truncate">{p.scheduled_at && fmtTime(p.scheduled_at)} {p.subject ?? p.body}</span>
                   </button>
                 ))}
-                {slots.filter((s) => s.slot_date === key).map((s) => (
-                  <button key={s.id} onClick={() => setSlot(s)} title={s.topic}
-                    className={`mt-1 block w-full truncate rounded border border-dashed px-1 py-0.5 text-left text-[11px] ${s.outside_best_channel ? "border-violet-400 text-violet-700" : "border-stone-400 text-stone-600"}`}>
-                    {CHANNELS[s.channel].icon} + {s.topic}
+                {shownSlots.filter((x) => x.slot_date === key).map((x) => (
+                  <button key={x.id} onClick={() => setSlot(x)} title={x.topic} className={`mt-1 flex w-full items-center gap-1 rounded border border-dashed px-1 py-0.5 text-left text-[11px] ${x.outside_best_channel ? "border-violet-400 text-violet-700" : "border-stone-400 text-stone-600"}`}>
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${CHANNEL_COLOR[x.channel]}`} /><span className="truncate">{x.topic}</span>
                   </button>
                 ))}
               </div>
@@ -105,9 +151,10 @@ export default function Calendar() {
         </div>
       </div>
 
-      {unscheduled.length > 0 && <Strip title={`Drafts without a date (${unscheduled.length})`} posts={unscheduled} onOpen={setOpen} empty="" />}
+      {unscheduled.length > 0 && <Strip title={`Drafts without a date (${unscheduled.length})`} posts={unscheduled} onOpen={setCard} empty="" />}
 
       {slot && <SlotCard slot={slot} onClose={() => setSlot(null)} onChanged={load} onWritten={(p) => { setSlot(null); setOpen(p); load(); }} />}
+      {card && <PostCard post={card} onClose={() => setCard(null)} onChanged={load} onEdit={() => { setOpen(card); setCard(null); }} />}
 
       {open && (
         <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={() => { setOpen(null); load(); }}>

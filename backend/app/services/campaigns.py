@@ -39,6 +39,10 @@ def dated_posts() -> list[dict]:
     return _data()["dated_posts"]
 
 
+def launches() -> list[dict]:
+    return _data()["launches"]
+
+
 def unlaunched(on: date) -> dict[str, date]:
     """SKU -> launch date, for products not yet on sale on `on`."""
     out = {}

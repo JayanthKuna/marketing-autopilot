@@ -4,16 +4,12 @@ import { api } from "@/lib/api";
 import { LinkedInSettings } from "./LinkedInSettings";
 import type { AppSettings } from "@/types";
 
-interface Sub { id: string; email: string; name: string | null; active: boolean }
-
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [s, setS] = useState<AppSettings | null>(null);
-  const [subs, setSubs] = useState<Sub[]>([]);
-  const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const fail = (e: Error) => setErr(`Could not load settings: ${e.message}`);
-  const load = () => { api<AppSettings>("/settings").then(setS).catch(fail); api<Sub[]>("/subscribers").then(setSubs).catch(fail); };
+  const load = () => { api<AppSettings>("/settings").then(setS).catch(fail); };
   useEffect(load, []);
   const patch = (b: Partial<AppSettings>) => api<AppSettings>("/settings", { method: "PATCH", body: b }).then(setS);
 
@@ -37,16 +33,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               {Object.entries(s.configured).map(([k, v]) => <div key={k}>{v ? "✅" : "❌"} {k}</div>)}
               <button className="btn-secondary mt-2" onClick={async () => { const r = await api<{ delivered: boolean }>("/alerts/test", { method: "POST", body: {} }); setMsg(r.delivered ? "Test alert sent" : "Alert could not be delivered, check Telegram/Brevo settings"); }}>Send test alert</button>
               {msg && <p className="mt-1 text-xs">{msg}</p>}
-            </section>
-            <section>
-              <h3 className="font-medium">Newsletter subscribers ({subs.filter((x) => x.active).length})</h3>
-              <ul className="max-h-32 overflow-auto">{subs.map((x) => (
-                <li key={x.id} className="flex justify-between"><span className={x.active ? "" : "text-stone-400 line-through"}>{x.email}</span>
-                  <button className="text-red-700" onClick={() => api(`/subscribers/${x.id}`, { method: "DELETE" }).then(load)}>remove</button></li>))}</ul>
-              <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (email) api("/subscribers", { body: { email } }).then(() => { setEmail(""); load(); }); }}>
-                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="add test email" className="flex-1 rounded border px-2 py-1" />
-                <button className="btn-secondary">Add</button>
-              </form>
             </section>
           </div>
         )}

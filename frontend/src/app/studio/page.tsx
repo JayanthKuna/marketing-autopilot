@@ -26,6 +26,12 @@ export default function Studio() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
+  const [defaultWhen, setDefaultWhen] = useState<string>();
+  useEffect(() => {
+    const on = new URLSearchParams(window.location.search).get("on"); // "+" on a calendar day
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (on && /^\d{4}-\d{2}-\d{2}$/.test(on)) setDefaultWhen(`${on}T10:00`);
+  }, []);
   useEffect(() => { api<Topic[]>("/topics").then(setTopics); api<Pillar[]>("/pillars").then((p) => { setPillars(p); setPillar(p[0]?.pillar ?? ""); }); }, []);
   const toggle = (c: Channel) => setChannels((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]));
   const usingCustom = custom.trim().length > 0;
@@ -43,6 +49,7 @@ export default function Studio() {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold">Studio</h1>
+      {defaultWhen && <p className="text-sm text-stone-600">Drafts will be offered for {defaultWhen.slice(0, 10)} at 10:00 IST.</p>}
       <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
         <div className="max-w-xl space-y-3">
           <label className="block text-sm font-medium">Topic
@@ -97,7 +104,7 @@ export default function Studio() {
         {drafts.map((p) => (
           <div key={p.id} className="space-y-2">
             {p.image_note && <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-800">{p.image_note}</p>}
-            <PostEditor post={p} />
+            <PostEditor post={p} defaultWhen={defaultWhen} />
           </div>
         ))}
       </div>

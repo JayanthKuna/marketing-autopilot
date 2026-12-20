@@ -6,17 +6,21 @@ import { fmtDateTime, inMinutes, istInputToIso, toIstInput, tomorrowAt } from "@
 import type { Flag, Post } from "@/types";
 import { BlockedDialog } from "./BlockedDialog";
 import { ImagePanel } from "./ImagePanel";
+import { PostPreview } from "./PostPreview";
+import { WheelPicker } from "./WheelPicker";
 import { GuardrailPanel } from "./GuardrailPanel";
 import { StatusBadge } from "./StatusBadge";
 
 const LOCKED = ["publishing", "published"];
 
-export function PostEditor({ post: initial, onChange }: { post: Post; onChange?: (p: Post | null) => void }) {
+export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Post; onChange?: (p: Post | null) => void; defaultWhen?: string }) {
   const [post, setPost] = useState<Post>(initial);
   const [subject, setSubject] = useState(initial.subject ?? "");
   const [body, setBody] = useState(initial.body);
   const [tags, setTags] = useState((initial.hashtags ?? []).join(" "));
-  const [when, setWhen] = useState(initial.scheduled_at ? toIstInput(initial.scheduled_at) : toIstInput(inMinutes(10)));
+  const [when, setWhen] = useState(initial.scheduled_at ? toIstInput(initial.scheduled_at) : defaultWhen ?? toIstInput(inMinutes(10)));
+  const [picking, setPicking] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -110,6 +114,8 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
       )}
 
       <ImagePanel post={post} locked={locked} onChange={update} />
+      <button className="text-xs text-indigo-700 underline" onClick={() => setPreview(!preview)}>{preview ? "Hide preview" : "Show channel preview"}</button>
+      {preview && <PostPreview {...post} body={body} subject={subject} hashtags={tags.split(/\s+/).filter(Boolean)} />}
       {post.image_prompt && post.image_mode !== "none" && (
         <details className="rounded bg-stone-50 p-2 text-xs text-stone-600">
           <summary className="cursor-pointer font-medium">{post.image_mode === "prompt_only" ? "Image brief for the designer" : "Image prompt used"}</summary>
@@ -140,12 +146,12 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
       {!locked && (
         <div className="space-y-2 border-t pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="rounded border border-stone-300 px-2 py-1 text-sm" />
-            <span className="text-xs text-stone-500">IST</span>
+            <button className="btn-secondary" aria-expanded={picking} onClick={() => setPicking(!picking)}>🕒 {fmtDateTime(istInputToIso(when))} IST</button>
             <button className="chip" onClick={() => setWhen(toIstInput(inMinutes(10)))}>in 10 min</button>
             <button className="chip" onClick={() => setWhen(toIstInput(tomorrowAt(9)))}>tomorrow 9am</button>
             <button className="chip" onClick={() => setWhen(toIstInput(tomorrowAt(18)))}>tomorrow 6pm</button>
           </div>
+          {picking && <WheelPicker value={when} onChange={setWhen} />}
           <div className="flex flex-wrap gap-2">
             {dirty && <button className="btn-secondary" disabled={busy} onClick={save}>Save edits</button>}
             {post.status === "draft" && <button className="btn-secondary" disabled={busy} onClick={() => release("approve")}>Approve</button>}
