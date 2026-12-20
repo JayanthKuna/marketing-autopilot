@@ -138,7 +138,7 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
           {busy && <span className="text-xs text-stone-500">Working…</span>}
         </div>
       )}
-      <GuardrailPanel report={post.guardrail_report} />
+      {!dirty && <GuardrailPanel report={post.guardrail_report} />}
       {popup && <BlockedDialog flags={popup} text={`${subject}\n${body}`} onClose={() => setPopup(null)} onFix={() => { setPopup(null); rewrite("fix"); }} />}
       {post.last_error && <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{post.last_error}</div>}
       {err && <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">{err}</div>}

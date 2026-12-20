@@ -4,11 +4,14 @@ import { api } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
 import { fmtDateTime } from "@/lib/time";
 import type { Post } from "@/types";
+import { MetricsForm } from "./MetricsForm";
 import { PostPreview } from "./PostPreview";
 import { StatusBadge } from "./StatusBadge";
+import { useEscape } from "@/lib/useEscape";
 
 /** Quick look from the calendar. Full editing opens from here. */
 export function PostCard({ post, onClose, onEdit, onChanged }: { post: Post; onClose: () => void; onEdit: () => void; onChanged: () => void }) {
+  useEscape(onClose);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const locked = post.status === "published" || post.status === "publishing";
@@ -25,6 +28,7 @@ export function PostCard({ post, onClose, onEdit, onChanged }: { post: Post; onC
         </div>
         <p className="text-xs text-stone-500">{post.published_at ? `Published ${fmtDateTime(post.published_at)}` : post.scheduled_at ? `Planned ${fmtDateTime(post.scheduled_at)} IST` : "No date yet"}{post.pillar && ` · ${post.pillar}`}</p>
         <PostPreview {...post} />
+        {post.status === "published" && <MetricsForm postId={post.id} />}
         {post.last_error && <p className="rounded bg-red-50 p-2 text-red-800">{post.last_error}</p>}
         {post.guardrail_report?.ok === false && <p className="rounded bg-red-50 p-2 text-red-800">Held by brand rules. Open Edit to fix it.</p>}
         {err && <p className="text-red-700">{err}</p>}

@@ -52,6 +52,15 @@ def _daily_plan():
         log.exception("daily planning failed")
 
 
+def _poll_reactions():
+    try:
+        from .db import get_db
+        from .services import reactions
+        reactions.poll(get_db())
+    except Exception as e:  # no network, or another poll running: the next run picks it up
+        log.warning("reaction poll failed: %s", e)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     s = get_settings()
@@ -59,6 +68,7 @@ async def lifespan(app: FastAPI):
     if s.enable_worker:
         sched.add_job(_safe_tick, "interval", seconds=s.tick_seconds, max_instances=1, coalesce=True, id="tick")
         sched.add_job(_snapshot_subscribers, "cron", hour=0, minute=30, id="subs")
+        sched.add_job(_poll_reactions, "interval", minutes=5, max_instances=1, coalesce=True, id="reactions")
         sched.add_job(_warn_linkedin_expiry, "cron", hour=3, minute=30, id="linkedin_expiry")
         sched.add_job(_daily_plan, "cron", hour=0, minute=45, id="plan")  # 06:15 IST
     sched.start()

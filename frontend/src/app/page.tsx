@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { MonthGlance } from "@/components/MonthGlance";
 import { PostCard } from "@/components/PostCard";
 import { PostEditor } from "@/components/PostEditor";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -19,7 +20,14 @@ const DOT: Record<Status, string> = {
   needs_review: "border-orange-500 bg-orange-50", missed: "border-red-500 bg-red-50",
 };
 
-export default function Calendar() {
+// The page is pre-built ahead of time, so anything depending on today's date must render in the browser only.
+const subscribe = () => () => {};
+export default function CalendarPage() {
+  const inBrowser = useSyncExternalStore(subscribe, () => true, () => false);
+  return inBrowser ? <Calendar /> : <p className="text-sm text-stone-500">Loading the calendar…</p>;
+}
+
+function Calendar() {
   const [cursor, setCursor] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [posts, setPosts] = useState<Post[]>([]);
   const [unscheduled, setUnscheduled] = useState<Post[]>([]);
@@ -35,6 +43,8 @@ export default function Calendar() {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [planning, setPlanning] = useState(false);
   const [msg, setMsg] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
   const gridStart = useMemo(() => { const d = new Date(cursor); d.setDate(1 - ((d.getDay() + 6) % 7)); return d; }, [cursor]);
   const days = useMemo(() => Array.from({ length: 42 }, (_, i) => { const d = new Date(gridStart); d.setDate(d.getDate() + i); return d; }), [gridStart]);
@@ -42,8 +52,10 @@ export default function Calendar() {
   const load = useCallback(async () => {
     const start = new Date(gridStart.getTime() - 86400000).toISOString();
     const end = new Date(gridStart.getTime() + 43 * 86400000).toISOString();
-    const [p, u] = await Promise.all([api<Post[]>(`/posts?start=${start}&end=${end}`), api<Post[]>("/posts/unscheduled")]);
-    setPosts(p); setUnscheduled(u);
+    try {
+      const [p, u] = await Promise.all([api<Post[]>(`/posts?start=${start}&end=${end}`), api<Post[]>("/posts/unscheduled")]);
+      setPosts(p); setUnscheduled(u); setLoaded(true); setRefresh((n) => n + 1);
+    } catch (e) { setMsg(`Could not load the calendar: ${(e as Error).message}`); return; }
     setSlots(await api<Slot[]>(`/slots?start=${start.slice(0, 10)}&end=${end.slice(0, 10)}`).catch(() => []));
   }, [gridStart]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -93,9 +105,11 @@ export default function Calendar() {
           <button className="btn-primary" disabled={planning} onClick={plan}>✨ Suggest posts</button>
         </div>
       </div>
-      {msg && <p className="text-sm text-stone-600">{msg}</p>}
+      {msg && <p role="status" className="text-sm text-stone-600">{msg}</p>}
+      {!loaded && !msg && <p className="text-sm text-stone-500">Loading… the server can take a minute to wake up.</p>}
+      <MonthGlance month={`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`} refresh={refresh} />
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <Strip title={`Today (${todays.length})`} posts={todays} onOpen={setCard} empty="Nothing scheduled today" />
         <Strip title={`Needs your review (${needsReview.length})`} posts={needsReview} onOpen={setCard} empty="All caught up" />
         <Strip title="Failed or missed" posts={posts.filter((p) => ["failed", "missed", "needs_review"].includes(p.status))} onOpen={setCard} empty="No problems 🎉" />

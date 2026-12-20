@@ -57,6 +57,12 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - Off-channel drafts are written without a sales push, carry a "Channel fit" note and never auto-approve.
 - AI topic suggestions were left out: the 30 supplied topics plus the founder's own are enough.
 
+## Engagement tracking
+- **Automatic:** tracked link clicks (all channels), Brevo email events, and Telegram reaction counts, which the bot reads every 5 minutes. No scraping.
+- **Typed in by the founder:** LinkedIn views, likes, comments and shares (reading them needs a permission LinkedIn grants only to approved apps) and Telegram views (not available to bots).
+- **Score used to rank posts:** 3 x clicks + 2 x (reactions, likes, comments, shares) + 1 x email opens. Views are left out because they would swamp the rest. Small samples are labelled as early signs.
+- **Telegram members are read once a day,** on purpose: it changes slowly and we avoid needless API calls. Telegram gives only the count, not who the members are, and the count includes the bot and admins.
+
 ## Customer reviews: link check deliberately not built
 - **Rule:** `brand_voice.md` bars customer names, photos or reviews without written permission, so anything that reads as a review is held. The writer is told never to produce one.
 - **What you see:** when a post is held for this reason, the popup has a "Verify link" box marked *Preview, not active*. It shows where the step would sit. It sends and saves nothing, and never releases the post.

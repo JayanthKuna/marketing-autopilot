@@ -4,8 +4,10 @@ import { api } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
 import { fmtDateTime } from "@/lib/time";
 import type { Post, Slot } from "@/types";
+import { useEscape } from "@/lib/useEscape";
 
 export function SlotCard({ slot, onClose, onChanged, onWritten }: { slot: Slot; onClose: () => void; onChanged: () => void; onWritten: (p: Post) => void }) {
+  useEscape(onClose);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const run = async (name: string, fn: () => Promise<void>) => {

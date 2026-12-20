@@ -110,7 +110,7 @@ export default function Studio() {
         {err && <p className="text-sm text-red-700">{err}</p>}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {drafts.map((p) => (
           <div key={p.id} className="space-y-2">
             {p.image_note && <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-800">{p.image_note}</p>}

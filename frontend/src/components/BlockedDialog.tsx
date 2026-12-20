@@ -1,8 +1,10 @@
 import type { Flag } from "@/types";
 import { ReviewLinkPreview } from "./ReviewLinkPreview";
+import { useEscape } from "@/lib/useEscape";
 
 /** Shown when the founder tries to release a post that breaks a brand rule. */
 export function BlockedDialog({ flags, text, onClose, onFix }: { flags: Flag[]; text: string; onClose: () => void; onFix: () => void }) {
+  useEscape(onClose);
   const words = flags.map((f) => f.match).filter((m) => m && text.toLowerCase().includes(m.toLowerCase()));
   const pattern = words.length ? new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi") : null;
   const aboutReview = flags.some((f) => f.rule === "customer_content" || /testimonial|review|customer/i.test(f.message));

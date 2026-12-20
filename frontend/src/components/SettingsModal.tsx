@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { LinkedInSettings } from "./LinkedInSettings";
 import type { AppSettings } from "@/types";
+import { useEscape } from "@/lib/useEscape";
 
 export function SettingsModal({ onClose }: { onClose: () => void }) {
+  useEscape(onClose);
   const [s, setS] = useState<AppSettings | null>(null);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");

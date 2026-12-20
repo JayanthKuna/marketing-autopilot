@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useEscape } from "@/lib/useEscape";
 
 const SHAPES = [["Original", 0], ["Square", 1], ["Portrait 4:5", 4 / 5], ["Wide 16:9", 16 / 9]] as const;
 const MAX_SIDE = 1600; // keeps uploads small
@@ -8,6 +9,7 @@ interface Props { source: string; saving: boolean; error: string; onClose: () =>
 
 /** Crop, rotate, adjust and caption in the browser; the result is saved as a JPEG. */
 export function ImageEditor({ source, saving, error, onClose, onSave }: Props) {
+  useEscape(onClose);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [loadError, setLoadError] = useState("");
