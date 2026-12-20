@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api } from "@/lib/api";
+import { CHANNELS } from "@/lib/channels";
 import { fmtDateTime } from "@/lib/time";
 import type { Alert, Attempt, Channel, Status } from "@/types";
 
@@ -101,7 +102,7 @@ export default function Activity() {
             {ins.top_posts.length === 0 && <p className="text-xs text-stone-500">Performance shows up here once posts are published and people click or open them. (Telegram does not share view counts with bots, so clicks on the tracked link stand in.)</p>}
             <ul className="space-y-1 text-sm">
               {ins.top_posts.map((p) => (
-                <li key={p.id} className="flex gap-2"><span>{p.channel === "telegram" ? "✈" : "✉"}</span><span className="flex-1 truncate">{p.subject ?? p.body}</span>
+                <li key={p.id} className="flex gap-2"><span>{CHANNELS[p.channel].icon}</span><span className="flex-1 truncate">{p.subject ?? p.body}</span>
                   <span className="text-xs text-stone-600">{Object.entries(p.metrics).map(([k, v]) => `${k.replace("_", " ")} ${v}`).join(" · ") || "no activity yet"}</span></li>
               ))}
             </ul>

@@ -3,7 +3,8 @@ import { NextRequest } from "next/server";
 
 async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
-  const url = `${process.env.BACKEND_URL}/api/${path.join("/")}${req.nextUrl.search}`;
+  const base = (process.env.BACKEND_URL ?? "").replace(/\/+$/, ""); // a trailing slash would give //api and a 404
+  const url = `${base}/api/${path.join("/")}${req.nextUrl.search}`;
   const hasBody = !["GET", "HEAD"].includes(req.method);
   const r = await fetch(url, {
     method: req.method,

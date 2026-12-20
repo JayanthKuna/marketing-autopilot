@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     telegram_channel_id: str = ""
     telegram_founder_chat_id: str = ""
 
+    linkedin_client_id: str = ""
+    linkedin_client_secret: str = ""
+    linkedin_visibility: str = "CONNECTIONS"   # or PUBLIC
+
     brevo_api_key: str = ""
     brevo_sender_email: str = ""
     brevo_sender_name: str = "Millet Mama"

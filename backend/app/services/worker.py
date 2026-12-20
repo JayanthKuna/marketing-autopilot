@@ -8,6 +8,7 @@ from ..db import get_db
 from . import alerts, guardrails
 from .publishers.base import PublishError, Publisher
 from .publishers.email import EmailPublisher
+from .publishers.linkedin import LinkedInPublisher
 from .publishers.telegram import TelegramPublisher
 
 
@@ -24,7 +25,7 @@ def backoff_minutes() -> list[int]:
 
 
 def get_publisher(channel: str, db) -> Publisher:
-    return {"telegram": TelegramPublisher(), "email": EmailPublisher(db)}[channel]
+    return {"telegram": TelegramPublisher(), "email": EmailPublisher(db), "linkedin": LinkedInPublisher(db)}[channel]
 
 
 def _update(db, post_id: str, **fields):

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { PostEditor } from "@/components/PostEditor";
 import { api } from "@/lib/api";
+import { CHANNEL_IDS, CHANNELS } from "@/lib/channels";
 import type { Channel, ImageMode, Pillar, Post, Topic } from "@/types";
 
 const IMAGE_MODES: { v: ImageMode; label: string; hint: string }[] = [
@@ -62,8 +63,8 @@ export default function Studio() {
         <div className="flex flex-wrap items-start gap-8 text-sm">
           <div>
             <div className="mb-1 font-medium">Channels</div>
-            {(["telegram", "email"] as Channel[]).map((c) => (
-              <label key={c} className="mr-4 inline-flex items-center gap-1.5"><input type="checkbox" checked={channels.includes(c)} onChange={() => toggle(c)} />{c === "telegram" ? "Telegram" : "Email newsletter"}</label>
+            {CHANNEL_IDS.map((c) => (
+              <label key={c} className="mr-4 inline-flex items-center gap-1.5"><input type="checkbox" checked={channels.includes(c)} onChange={() => toggle(c)} />{CHANNELS[c].label}</label>
             ))}
           </div>
           <div>

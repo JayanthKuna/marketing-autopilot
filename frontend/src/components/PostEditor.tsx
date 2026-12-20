@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { CHANNELS, hasImage } from "@/lib/channels";
 import { fmtDateTime, inMinutes, istInputToIso, toIstInput, tomorrowAt } from "@/lib/time";
 import type { Post } from "@/types";
 import { GuardrailPanel } from "./GuardrailPanel";
 import { StatusBadge } from "./StatusBadge";
 
-const LIMITS = { telegram: 900, email: 2500 } as const;
 const LOCKED = ["publishing", "published"];
 
 export function PostEditor({ post: initial, onChange }: { post: Post; onChange?: (p: Post | null) => void }) {
@@ -42,7 +42,12 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
   const schedule = () => act("schedule", { scheduled_at: istInputToIso(when) });
   const del = () => run(async () => { await api(`/posts/${post.id}`, { method: "DELETE" }); onChange?.(null); });
 
-  const limit = LIMITS[post.channel];
+  const limit = CHANNELS[post.channel].limit;
+  const words = body.replace(/https?:\/\/\S+/g, "").split(/\s+/).filter(Boolean).length;
+  const publishNow = () => {
+    if (post.channel === "linkedin" && !window.confirm("This publishes to the connected LinkedIn profile now. Continue?")) return;
+    act("publish-now");
+  };
   return (
     <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -61,18 +66,18 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
         </div>
       )}
       <div>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} disabled={locked} rows={post.channel === "email" ? 12 : 6}
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} disabled={locked} rows={post.channel === "telegram" ? 6 : 12}
           className="w-full rounded border border-stone-300 px-3 py-2 text-sm leading-relaxed" />
-        <div className={`text-right text-xs ${body.length > limit ? "text-amber-600" : "text-stone-500"}`}>{body.length}/{limit} characters</div>
+        <div className={`text-right text-xs ${body.length > limit ? "text-amber-600" : "text-stone-500"}`}>{post.channel === "linkedin" && `${words} words (aim 120–250) · `}{body.length}/{limit} characters</div>
       </div>
-      {post.channel === "telegram" && (
+      {post.channel !== "email" && (
         <input value={tags} onChange={(e) => setTags(e.target.value)} disabled={locked} placeholder="#hashtags (max 3)"
           className="w-full rounded border border-stone-300 px-3 py-1.5 text-sm" />
       )}
 
-      {post.image_url && post.image_mode === "generate" && (
+      {hasImage(post) && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.image_url} alt="Generated" className="max-h-56 rounded-lg border" />
+        <img src={post.image_url!} alt="Post picture" className="max-h-56 rounded-lg border" />
       )}
       {post.image_prompt && post.image_mode !== "none" && (
         <details className="rounded bg-stone-50 p-2 text-xs text-stone-600">
@@ -101,7 +106,7 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
             <button className="btn-primary" disabled={busy || dirty || !!blocked} onClick={schedule}>
               {post.status === "scheduled" ? "Reschedule" : "Approve & schedule"}
             </button>
-            <button className="btn-secondary" disabled={busy || dirty || !!blocked} onClick={() => act("publish-now")}>Publish now</button>
+            <button className="btn-secondary" disabled={busy || dirty || !!blocked} onClick={publishNow}>Publish now</button>
             {["failed", "missed", "needs_review"].includes(post.status) && <button className="btn-secondary" disabled={busy} onClick={() => act("retry")}>Retry</button>}
             {post.status === "needs_review" && <button className="btn-secondary" disabled={busy} onClick={() => act("mark-published")}>Mark published</button>}
             <button className="ml-auto text-sm text-red-700 hover:underline" disabled={busy} onClick={del}>Delete</button>

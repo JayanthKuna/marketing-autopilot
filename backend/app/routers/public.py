@@ -1,5 +1,6 @@
 """Unauthenticated endpoints: link tracking, unsubscribe, Brevo webhooks, scheduler tick (secret-protected)."""
 import hmac
+import html
 import json
 import uuid
 
@@ -8,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..config import get_settings
 from ..db import get_db
-from ..services import worker
+from ..services import linkedin_auth, worker
 
 router = APIRouter()
 
@@ -38,6 +39,23 @@ def redirect(code: str, request: Request):
 def unsubscribe(token: str):
     get_db().table("subscribers").update({"active": False}).eq("unsubscribe_token", token).execute()
     return "<h3 style='font-family:sans-serif'>You're unsubscribed from Millet Mama. Sorry to see you go.</h3>"
+
+
+@router.get("/oauth/linkedin/callback", response_class=HTMLResponse)
+def linkedin_callback(code: str = "", state: str = "", error_description: str = ""):
+    def page(message: str, status: int = 200):
+        return HTMLResponse(f"<div style='font-family:sans-serif;margin:3em'><h3>{html.escape(message)}</h3>"
+                            "<p>You can close this tab and return to the app.</p></div>", status_code=status)
+
+    if not linkedin_auth.valid_state(state):
+        return page("This sign-in link is not valid or has expired. Start again from Settings.", 400)
+    if not code:
+        return page(f"LinkedIn was not connected: {error_description or 'no permission given'}", 400)
+    try:
+        name = linkedin_auth.connect(get_db(), code)
+    except linkedin_auth.LinkedInAuthError as e:
+        return page(str(e), 400)
+    return page(f"LinkedIn connected as {name}.")
 
 
 @router.post("/internal/tick")

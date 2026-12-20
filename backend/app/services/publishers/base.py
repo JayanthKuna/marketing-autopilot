@@ -3,6 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 
+def has_image(post: dict) -> bool:
+    """True when the post carries a picture that should be published with it."""
+    return bool(post.get("image_url")) and post.get("image_mode") in ("generate", "upload", "infographic")
+
+
 @dataclass
 class PublishResult:
     external_id: str | None = None

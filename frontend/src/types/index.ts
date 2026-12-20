@@ -1,6 +1,6 @@
 export type Status = "draft" | "approved" | "scheduled" | "publishing" | "published" | "failed" | "needs_review" | "missed";
-export type Channel = "telegram" | "email";
-export type ImageMode = "none" | "generate" | "prompt_only";
+export type Channel = "telegram" | "email" | "linkedin";
+export type ImageMode = "none" | "generate" | "prompt_only" | "upload" | "infographic";
 
 export interface Flag { rule: string; match: string; message: string }
 export interface GuardrailReport { ok: boolean; hard: Flag[]; soft: Flag[]; judge?: { ran: boolean; pass: boolean; issues: string[] } }
@@ -22,5 +22,5 @@ export interface Alert { id: string; kind: string; message: string; sent_via: st
 export interface StatusInfo { problems: { id: string; channel: Channel; status: Status; last_error: string | null; scheduled_at: string | null }[]; needs_review: number; alerts: Alert[] }
 export interface AppSettings {
   auto_approve_telegram: boolean; auto_approve_email: boolean; missed_window_hours: number;
-  telegram_max_per_week: number; email_min_days_between: number; configured: { telegram: boolean; email: boolean; gemini: boolean; images: boolean };
+  telegram_max_per_week: number; email_min_days_between: number; configured: { telegram: boolean; email: boolean; linkedin: boolean; gemini: boolean; images: boolean };
 }

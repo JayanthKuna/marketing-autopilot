@@ -12,7 +12,7 @@ Plans, writes, approves and publishes marketing content (Telegram channel + emai
 6. **Tests:** `cd backend && .venv/Scripts/python -m pytest`.
 
 ## Deploy (publishing with the browser closed)
-- Backend on Render (free web service): start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, root `backend`, env vars from `.env.example`.
+- Backend on Render (free web service): leave Root Directory blank (the app reads `data/`, which sits outside `backend/`), build `pip install -r backend/requirements.txt`, start `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`, env vars from `backend/.env.example`.
 - Frontend on Vercel, root `frontend`, env vars from `.env.local.example` (`BACKEND_URL` = the Render URL).
 - cron-job.org: `POST {backend}/internal/tick` every minute with header `X-Tick-Secret: <INTERNAL_TICK_SECRET>`. This keeps Render awake and is a second scheduler trigger; claims are atomic so doubles are harmless.
 - Brevo webhook: `{backend}/webhooks/brevo?token=<BREVO_WEBHOOK_TOKEN>` for delivered/opened/clicked/bounced (the token is your own random string).

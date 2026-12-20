@@ -15,6 +15,13 @@ Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supab
 9. **Secrets server-side.** The browser talks only to Next.js; a route handler adds `X-API-Key` and proxies to FastAPI. Login is one founder password setting an httpOnly cookie, checked in `proxy.ts`.
 10. **Images.** Per-generation toggle: none / AI image (Gemini image model, stored in a public Supabase bucket) / prompt for the designer. If the image model is unavailable the post silently becomes `prompt_only` and the UI shows the brief.
 
+## LinkedIn (second extra channel)
+- Publishes to a personal profile with the self-serve "Share on LinkedIn" product (`/v2/ugcPosts`, asset upload for pictures). Company-page and analytics permissions need LinkedIn approval.
+- Founder connects once in Settings (OAuth). The token stays in the database, server-side. It lasts 60 days with no refresh for ordinary apps, so the app warns in the last 7 days. An expired or revoked token fails the post, alerts the founder and is not retried.
+- LinkedIn has no idempotency key: an unclear outcome goes to `needs_review`. Posts are never auto-approved, and are visible to connections only unless `LINKEDIN_VISIBILITY=PUBLIC`.
+- Likes and comments cannot be read with self-serve access, so only tracked link clicks are automatic.
+- **Instagram was skipped:** it needs a professional account, a Meta developer app with publish permission and a public JPEG for every post. We chose one extra channel, and LinkedIn serves the founder-brand goal.
+
 ## Data we created (not supplied by the client)
 The files in `data/` carry no dates, so we added our own in `backend/app/supplement/campaigns.json`. `data/` itself is unchanged.
 - **Season windows:** monsoon topic T11 June to September, exam topic T12 February to March.

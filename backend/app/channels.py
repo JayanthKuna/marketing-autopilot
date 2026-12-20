@@ -12,6 +12,18 @@ CHANNELS = {
         "has_subject": False,
         "brief": "Short, friendly, offer-led WhatsApp/Telegram style. 2-5 short lines. Hinglish allowed. One clear call to action.",
     },
+    "linkedin": {
+        "label": "LinkedIn",
+        "publishable": True,
+        "max_chars": 3000,
+        "hard_max_chars": 3000,
+        "min_words": 120,
+        "max_words": 250,
+        "max_hashtags": 3,
+        "hinglish_ok": False,
+        "has_subject": False,
+        "brief": "Founder's personal profile. First person, a lesson or a story, no hard selling, 120-250 words. No Hinglish.",
+    },
     "email": {
         "label": "Email newsletter",
         "publishable": True,

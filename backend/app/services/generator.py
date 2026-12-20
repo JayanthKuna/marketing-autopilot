@@ -6,6 +6,7 @@ from datetime import date, datetime
 from ..channels import CHANNELS
 from ..config import get_settings
 from . import brand_context, campaigns, guardrails, images, links, llm
+from .publishers.base import has_image
 
 LOW_RISK_PILLARS = {"Millet 101", "Snack moments", "Behind the scenes"}
 
@@ -56,6 +57,9 @@ def _extra(pillar: str, channel: str) -> str:
         bits.append("Founder's voice, first person (Priya). A lesson or a story, no hard selling.")
     if pillar == "Offers and launches":
         bits.append("Use only product facts given. Do not invent discounts, shipping terms or deadlines.")
+    if channel == "linkedin":
+        bits.append("Founder's voice, first person (Priya). A lesson or a story from building the company, no hard selling, no Hinglish. "
+                    "120 to 250 words in short paragraphs separated by blank lines.")
     if channel == "email":
         bits.append("Structure: one main story, then a 'Product pick' paragraph, then a 'Try this' recipe or tip. Separate sections with blank lines.")
     return "\n".join(bits)
@@ -125,5 +129,5 @@ def can_auto_approve(post: dict, settings: dict) -> bool:
     flag = settings.get(f"auto_approve_{post['channel']}")
     rep = post.get("guardrail_report") or {}
     # A person should always see an AI picture before it goes out.
-    return bool(flag and post.get("image_mode") != "generate" and post["risk_level"] == "low" and rep.get("ok") and not rep.get("soft")
+    return bool(flag and post.get("image_mode") != "generate" and not has_image(post) and post["risk_level"] == "low" and rep.get("ok") and not rep.get("soft")
                 and (rep.get("judge") or {}).get("ran"))

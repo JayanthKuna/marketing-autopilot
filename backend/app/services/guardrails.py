@@ -84,6 +84,10 @@ def layer1(post: dict, product_names: list[str] | None = None) -> dict:
         add(hard, "length", f"{len(body)} chars", f"Over the {ch['hard_max_chars']} character platform limit")
     elif len(body) > ch["max_chars"]:
         add(soft, "length", f"{len(body)} chars", f"Longer than the {ch['max_chars']} character target")
+    if ch.get("min_words"):
+        words = len(re.sub(r"https?://\S+", "", body).split())
+        if not ch["min_words"] <= words <= ch["max_words"]:
+            add(soft, "word_count", f"{words} words", f"{ch['label']} posts should be {ch['min_words']}-{ch['max_words']} words")
     if ch["has_subject"]:
         if not subject.strip():
             add(hard, "subject_missing", "", "Email needs a subject line")

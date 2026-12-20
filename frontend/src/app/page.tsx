@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PostEditor } from "@/components/PostEditor";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api } from "@/lib/api";
+import { CHANNELS } from "@/lib/channels";
 import { fmtTime, istDay } from "@/lib/time";
 import type { Post, Status } from "@/types";
 
@@ -85,7 +86,7 @@ export default function Calendar() {
                 <div className="text-xs">{d.getDate()}</div>
                 {items.map((p) => (
                   <button key={p.id} onClick={() => setOpen(p)} className={`mt-1 block w-full truncate rounded border-l-4 px-1 py-0.5 text-left text-[11px] ${DOT[p.status]}`}>
-                    {p.channel === "telegram" ? "✈" : "✉"} {p.scheduled_at && fmtTime(p.scheduled_at)} {p.subject ?? p.body.slice(0, 20)}
+                    {CHANNELS[p.channel].icon} {p.scheduled_at && fmtTime(p.scheduled_at)} {p.subject ?? p.body.slice(0, 20)}
                   </button>
                 ))}
               </div>
@@ -117,7 +118,7 @@ function Strip({ title, posts, onOpen, empty }: { title: string; posts: Post[]; 
         {posts.slice(0, 6).map((p) => (
           <li key={p.id}>
             <button onClick={() => onOpen(p)} className="flex w-full items-center gap-2 text-left text-sm hover:bg-stone-50">
-              <span>{p.channel === "telegram" ? "✈" : "✉"}</span>
+              <span>{CHANNELS[p.channel].icon}</span>
               <span className="flex-1 truncate">{p.subject ?? p.body}</span>
               <StatusBadge status={p.status} />
             </button>

@@ -6,7 +6,7 @@ import httpx
 
 from ...channels import CHANNELS
 from ...config import get_settings
-from .base import PublishResult, Publisher, UnknownOutcomeError, classify_http, network_error
+from .base import PublishResult, Publisher, UnknownOutcomeError, classify_http, has_image, network_error
 
 API = "https://api.telegram.org"
 
@@ -46,7 +46,7 @@ class TelegramPublisher(Publisher):
         s = get_settings()
         text = _text(post)
         cap = CHANNELS["telegram"]["caption_max"]
-        if post.get("image_url") and post.get("image_mode") == "generate":
+        if has_image(post):
             if len(text) <= cap:
                 res = _call("sendPhoto", {"chat_id": s.telegram_channel_id, "photo": post["image_url"],
                                           "caption": text, "parse_mode": "HTML"})

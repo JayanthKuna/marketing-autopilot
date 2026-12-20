@@ -29,6 +29,18 @@ def _snapshot_subscribers():
         log.exception("subscriber snapshot failed")
 
 
+def _warn_linkedin_expiry():
+    try:
+        from .db import get_db
+        from .services import alerts, linkedin_auth
+        db = get_db()
+        conn = linkedin_auth.connection(db)
+        if conn and linkedin_auth.days_left(conn) < 7:
+            alerts.notify(db, "linkedin_expiry", f"LinkedIn access expires on {conn['expires_at'][:10]}. Open Settings and connect again.")
+    except Exception:
+        log.exception("linkedin expiry check failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     s = get_settings()
@@ -36,6 +48,7 @@ async def lifespan(app: FastAPI):
     if s.enable_worker:
         sched.add_job(_safe_tick, "interval", seconds=s.tick_seconds, max_instances=1, coalesce=True, id="tick")
         sched.add_job(_snapshot_subscribers, "cron", hour=0, minute=30, id="subs")
+        sched.add_job(_warn_linkedin_expiry, "cron", hour=3, minute=30, id="linkedin_expiry")
     sched.start()
     yield
     sched.shutdown(wait=False)

@@ -9,7 +9,7 @@ import uuid
 import httpx
 
 from ...config import get_settings
-from .base import PermanentPublishError, PublishResult, Publisher, UnknownOutcomeError, classify_http, network_error
+from .base import PermanentPublishError, PublishResult, Publisher, UnknownOutcomeError, classify_http, has_image, network_error
 
 API = "https://api.brevo.com/v3/smtp/email"
 CHUNK = 1000  # Brevo's max messageVersions per call
@@ -20,7 +20,7 @@ def render_html(post: dict, unsubscribe_url: str) -> str:
     paras = [p.strip() for p in post["body"].split("\n\n") if p.strip()]
     inner = "".join(f"<p style='margin:0 0 14px'>{_linkify(html.escape(p)).replace(chr(10), '<br>')}</p>" for p in paras)
     img = f"<img src='{html.escape(post['image_url'])}' alt='' style='width:100%;border-radius:8px;margin-bottom:16px'>" \
-        if post.get("image_url") and post.get("image_mode") == "generate" else ""
+        if has_image(post) else ""
     return (
         "<div style=\"font-family:Georgia,serif;max-width:560px;margin:auto;color:#2b2b2b;line-height:1.55\">"
         f"<h2 style='color:#8a4b12'>{html.escape(post.get('subject') or '')}</h2>{img}{inner}"

@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from ..config import get_settings
 from ..db import get_db
-from ..services import alerts
+from ..services import alerts, linkedin_auth
 
 router = APIRouter()
 
@@ -21,7 +21,7 @@ def get_():
     s = get_db().table("settings").select("*").eq("id", 1).execute().data[0]
     cfg = get_settings()
     s["configured"] = {"telegram": bool(cfg.telegram_bot_token and cfg.telegram_channel_id), "email": bool(cfg.brevo_api_key and cfg.brevo_sender_email),
-                       "gemini": bool(cfg.gemini_api_key),
+                       "linkedin": linkedin_auth.configured(), "gemini": bool(cfg.gemini_api_key),
                        "images": bool(cfg.cloudflare_account_id and cfg.cloudflare_api_token)}
     return s
 
@@ -32,6 +32,32 @@ def patch(body: SettingsIn):
     if f:
         get_db().table("settings").update(f).eq("id", 1).execute()
     return get_()
+
+
+@router.get("/linkedin")
+def linkedin_status():
+    base = {"configured": linkedin_auth.configured(), "redirect_uri": linkedin_auth.redirect_uri(),
+            "visibility": get_settings().linkedin_visibility, "connected": False}
+    try:
+        conn = linkedin_auth.connection(get_db())
+    except Exception:  # table missing: 002_mvp2.sql not run yet
+        return base
+    if conn:
+        base.update(connected=True, name=conn["account_name"], expires_at=conn["expires_at"], days_left=linkedin_auth.days_left(conn))
+    return base
+
+
+@router.get("/linkedin/auth-url")
+def linkedin_auth_url():
+    if not linkedin_auth.configured():
+        raise HTTPException(400, "Add LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET on the server first")
+    return {"url": linkedin_auth.auth_url()}
+
+
+@router.delete("/linkedin")
+def linkedin_disconnect():
+    linkedin_auth.disconnect(get_db())
+    return {"ok": True}
 
 
 class SubIn(BaseModel):
