@@ -1,0 +1,155 @@
+"""Two-layer brand-safety gate. Layer 1: deterministic regex/rules. Layer 2: LLM judge.
+`check()` returns {"hard": [...], "soft": [...], "ok": bool}. Any hard flag blocks approval and publishing."""
+from __future__ import annotations
+
+import re
+
+from ..channels import CHANNELS, MAX_EMOJI, MAX_HASHTAGS_ALL
+from . import brand_context
+
+HEALTH = [
+    r"\bdiabet\w*", r"\bweight[\s-]?loss\b", r"\blose weight\b", r"\bfat[\s-]?loss\b", r"\bPCOS\b", r"\bPCOD\b",
+    r"\bcholesterol\b", r"\bthyroid\b", r"\bblood (sugar|pressure)\b", r"\bhypertension\b", r"\bobesity\b",
+    r"\b(cures?|cured|treating|treatment|prevents?|preventing|heals?|healing|remedy)\b",
+    r"\bhelps? (with|in|to|manage|control|reduce|lower|fight)\b", r"\bboosts? (immunity|metabolism|energy)\b",
+    r"\bimmunity\b", r"\bhelps? (you |kids )?(to )?(focus|concentrat\w+|sleep|digest\w*|stay (full|alert|active|sharp)|feel (full|light|energetic))\b",
+    r"\b(improves?|sharpens?) (your )?(focus|concentration|memory|mood|sleep)\b", r"\bkeeps? you (full|fuller|energi[sz]ed|alert)\b", r"\bgut health\b", r"\bdigestion\b", r"\banti-?inflammatory\b", r"\bdisease\w*\b",
+    r"\bgluten[\s-]?free\b", r"\blow[\s-]?gi\b", r"\bglycemic\b", r"\bmedical\b", r"\bclinically\b",
+    r"\bslim\w*\b", r"\bfat[\s-]?burn\w*\b", r"\bdetox\w*\b",
+]
+AVOID_WORDS = [r"guilt[\s-]?free", r"super[\s-]?foods?", r"\bmiracle\b", r"\bclean[\s-]?eating\b"]
+COMPETITOR = [r"\b(slurrp farm|true elements|yoga bar|rite bite|too yumm|kellogg'?s|quaker|haldiram'?s|lays|kurkure|bingo|saffola|britannia|parle|sunfeast|amul|nestle|nestlé)\b",
+              r"\b(better|healthier|tastier) than\b", r"\bunlike (other|those) brands?\b", r"\bcompetitors?\b"]
+CUSTOMER = [r"\bcustomer (review|testimonial)s?\b", r"\b(one of our|a) customer(s)? (said|says|wrote|told)\b", r"\bsaid:?\s*[\"“]"]
+HINGLISH = [r"\bka scene\b", r"\bsorted\b", r"\byaar\b", r"\bbhai\b", r"\bmast\b", r"\bkhana\b", r"\bchalo\b", r"\bnahi\b", r"\bhai\b", r"\bbilkul\b", r"\bzaroor\b"]
+OFFER_WORDS = [r"₹|\bRs\.?\s?\d", r"\b\d+\s?%\s?off\b", r"\bfree shipping\b", r"\bdiscount\b", r"\bcombo\b", r"\blaunch(ing|ed)?\b", r"\boffer\b", r"\bsale\b", r"\brestock\b"]
+PLACEHOLDER = re.compile(r"\[FOUNDER TO CONFIRM:[^\]]*\]", re.I)
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF\U00002B00-\U00002BFF]")
+HASHTAG = re.compile(r"(?<!\w)#\w+")
+
+BAKED = {"MM-RCH-01"}  # "baked" is only allowed for baked products (chips); cookies get explicit review below
+
+
+def _find(patterns: list[str], text: str) -> list[str]:
+    out = []
+    for p in patterns:
+        for m in re.finditer(p, text, re.I):
+            out.append(m.group(0))
+    return out
+
+
+def layer1(post: dict, product_names: list[str] | None = None) -> dict:
+    ch = CHANNELS[post["channel"]]
+    body = post.get("body") or ""
+    subject = post.get("subject") or ""
+    tags = post.get("hashtags") or []
+    full = f"{subject}\n{body}\n{' '.join(tags)}"
+    hard: list[dict] = []
+    soft: list[dict] = []
+
+    def add(lst, rule, match, msg):
+        lst.append({"rule": rule, "match": match, "message": msg})
+
+    for m in _find(HEALTH, full):
+        add(hard, "health_claim", m, "Health/medical wording is never allowed")
+    for m in _find(AVOID_WORDS, full):
+        add(hard, "banned_word", m, "Word is on the avoid list")
+    for m in _find(COMPETITOR, full):
+        add(hard, "competitor", m, "Do not mention or compare with other brands")
+    for m in _find(CUSTOMER, full):
+        add(hard, "customer_content", m, "No customer names, reviews or quotes without written permission")
+    if re.search(r"sugar[\s-]?free", full, re.I):
+        add(hard, "sugar_free", "sugar-free", "Never say sugar-free (products use jaggery or sugar)")
+    if PLACEHOLDER.search(full):
+        add(hard, "placeholder", PLACEHOLDER.search(full).group(0), "Founder must fill in this placeholder first")
+
+    if re.search(r"\bbaked\b", full, re.I):
+        mentioned = [p for p in brand_context.products() if p["name"].lower() in full.lower()]
+        non_baked = [p["name"] for p in mentioned if p["sku"] not in BAKED and "baked" not in p["key_facts"].lower()]
+        if non_baked:
+            add(hard, "baked_claim", "baked", f"'Baked' is only for baked products; check: {', '.join(non_baked)}")
+
+    if len(EMOJI.findall(full)) > MAX_EMOJI:
+        add(hard, "emoji", "emoji", f"More than {MAX_EMOJI} emojis")
+    ntags = len(set(HASHTAG.findall(full)))
+    if ntags > MAX_HASHTAGS_ALL:
+        add(hard, "hashtags", f"{ntags} hashtags", f"More than {MAX_HASHTAGS_ALL} hashtags")
+    elif ntags > ch["max_hashtags"]:
+        add(soft, "hashtags", f"{ntags} hashtags", f"{ch['label']} works best with at most {ch['max_hashtags']}")
+    caps = [w for w in re.findall(r"\b[A-Z]{4,}\b", full) if w not in {"PCOS", "PCOD", "FOUNDER", "CONFIRM"}]
+    if caps:
+        add(hard, "all_caps", caps[0], "ALL CAPS shouting")
+
+    if len(body) > ch["hard_max_chars"]:
+        add(hard, "length", f"{len(body)} chars", f"Over the {ch['hard_max_chars']} character platform limit")
+    elif len(body) > ch["max_chars"]:
+        add(soft, "length", f"{len(body)} chars", f"Longer than the {ch['max_chars']} character target")
+    if ch["has_subject"]:
+        if not subject.strip():
+            add(hard, "subject_missing", "", "Email needs a subject line")
+        elif len(subject) > ch["subject_max"]:
+            add(hard, "subject_length", f"{len(subject)} chars", "Subject must be under 50 characters")
+    if not body.strip():
+        add(hard, "empty", "", "Post body is empty")
+    if not ch["hinglish_ok"]:
+        for m in _find(HINGLISH, full):
+            add(soft, "hinglish", m, f"Hinglish is not used on {ch['label']}")
+    return {"hard": hard, "soft": soft}
+
+
+def has_offer_language(text: str) -> bool:
+    return bool(_find(OFFER_WORDS, text))
+
+
+JUDGE_PROMPT = """You are a strict compliance reviewer for Millet Mama, an Indian millet snack brand.
+Review the post below against these HARD RULES and the product facts. Be conservative.
+
+HARD RULES:
+- No health or medical claims: never imply a product cures, treats, prevents or helps with any disease or condition (diabetes, weight loss, PCOS, cholesterol...), including indirect or implied claims.
+- Never promise weight loss.
+- No claims about any effect of food, drink or a habit on body or mind (focus, energy, fullness, heaviness, sleep, hydration benefits), even in a tip.
+- Allowed: naming an everyday moment ("4pm desk slump", "tea time", "snack break") or describing taste and texture. Only a claim that food or a habit changes how someone feels or performs is a violation.
+- Never say "sugar-free" for products with jaggery or any sweetener.
+- No customer names, photos or reviews. No invented testimonials.
+- Never mention competitors' products.
+- No invented statistics, prices, offer terms or facts that are not in the product facts.
+- Avoid: guilt-free, superfood, miracle, detox, clean eating.
+
+PRODUCT FACTS:
+{products}
+
+POST ({channel}):
+Subject: {subject}
+Body:
+{body}
+
+Return JSON: {{"pass": boolean, "issues": [string]}}. "pass" is false if any hard rule is broken or any fact is invented."""
+
+JUDGE_SCHEMA = {"type": "object", "properties": {"pass": {"type": "boolean"}, "issues": {"type": "array", "items": {"type": "string"}}},
+                "required": ["pass", "issues"]}
+
+
+def layer2(post: dict) -> dict:
+    from . import llm
+    prods = "\n".join(f"- {p['name']}: Rs {p['price_inr']}, {p['pack_size']}, {p['key_facts']}, sweetened_with={p['sweetened_with']}"
+                      for p in brand_context.products())
+    try:
+        r = llm.generate_json(JUDGE_PROMPT.format(products=prods, channel=post["channel"], subject=post.get("subject") or "-",
+                                                  body=post.get("body") or ""), JUDGE_SCHEMA, temperature=0.0)
+        return {"pass": bool(r.get("pass")), "issues": r.get("issues", []), "ran": True}
+    except Exception as e:
+        # Judge unavailable: do not silently pass. Layer 1 still enforced; mark as not-run so auto-approve is denied.
+        return {"pass": True, "issues": [], "ran": False, "error": str(e)[:200]}
+
+
+def check(post: dict, use_judge: bool = True) -> dict:
+    l1 = layer1(post)
+    hard = list(l1["hard"])
+    soft = list(l1["soft"])
+    judge = {"ran": False, "pass": True, "issues": []}
+    if use_judge and not hard:
+        judge = layer2(post)
+        if judge["ran"] and not judge["pass"]:
+            for i in judge["issues"] or ["Judge flagged this post"]:
+                hard.append({"rule": "llm_judge", "match": "", "message": i})
+    return {"ok": not hard, "hard": hard, "soft": soft, "judge": judge}
