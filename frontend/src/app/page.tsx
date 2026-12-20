@@ -5,7 +5,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { api } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
 import { fmtTime, istDay } from "@/lib/time";
-import type { Post, Status } from "@/types";
+import { SlotCard } from "@/components/SlotCard";
+import type { Post, Slot, Status } from "@/types";
 
 const DOT: Record<Status, string> = {
   draft: "border-stone-400 bg-stone-100", approved: "border-sky-400 bg-sky-50", scheduled: "border-indigo-400 bg-indigo-50",
@@ -18,7 +19,9 @@ export default function Calendar() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [unscheduled, setUnscheduled] = useState<Post[]>([]);
   const [open, setOpen] = useState<Post | null>(null);
-  const [weeks, setWeeks] = useState(4);
+  const [weeks, setWeeks] = useState(2);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [slot, setSlot] = useState<Slot | null>(null);
   const [planning, setPlanning] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -30,6 +33,7 @@ export default function Calendar() {
     const end = new Date(gridStart.getTime() + 43 * 86400000).toISOString();
     const [p, u] = await Promise.all([api<Post[]>(`/posts?start=${start}&end=${end}`), api<Post[]>("/posts/unscheduled")]);
     setPosts(p); setUnscheduled(u);
+    setSlots(await api<Slot[]>(`/slots?start=${start.slice(0, 10)}&end=${end.slice(0, 10)}`).catch(() => []));
   }, [gridStart]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
@@ -45,8 +49,8 @@ export default function Calendar() {
   const todays = byDay[today] ?? [];
 
   async function plan() {
-    setPlanning(true); setMsg("Planning and writing posts, this takes about a minute...");
-    try { const r = await api<{ created: number }>("/plan", { body: { weeks } }); setMsg(`Created ${r.created} posts. Review the drafts below.`); await load(); }
+    setPlanning(true); setMsg("Suggesting posts...");
+    try { const r = await api<{ created: number }>("/plan", { body: { weeks } }); setMsg(`Added ${r.created} suggestions. Drafts for the next 3 days are being written and will appear shortly.`); await load(); }
     catch (e) { setMsg((e as Error).message); } finally { setPlanning(false); }
   }
 
@@ -61,7 +65,7 @@ export default function Calendar() {
           <select value={weeks} onChange={(e) => setWeeks(+e.target.value)} className="rounded border px-2 py-1.5">
             {[1, 2, 4].map((w) => <option key={w} value={w}>next {w} week{w > 1 ? "s" : ""}</option>)}
           </select>
-          <button className="btn-primary" disabled={planning} onClick={plan}>✨ Plan my content</button>
+          <button className="btn-primary" disabled={planning} onClick={plan}>✨ Suggest posts</button>
         </div>
       </div>
       {msg && <p className="text-sm text-stone-600">{msg}</p>}
@@ -89,6 +93,12 @@ export default function Calendar() {
                     {CHANNELS[p.channel].icon} {p.scheduled_at && fmtTime(p.scheduled_at)} {p.subject ?? p.body.slice(0, 20)}
                   </button>
                 ))}
+                {slots.filter((s) => s.slot_date === key).map((s) => (
+                  <button key={s.id} onClick={() => setSlot(s)} title={s.topic}
+                    className={`mt-1 block w-full truncate rounded border border-dashed px-1 py-0.5 text-left text-[11px] ${s.outside_best_channel ? "border-violet-400 text-violet-700" : "border-stone-400 text-stone-600"}`}>
+                    {CHANNELS[s.channel].icon} + {s.topic}
+                  </button>
+                ))}
               </div>
             );
           })}
@@ -96,6 +106,8 @@ export default function Calendar() {
       </div>
 
       {unscheduled.length > 0 && <Strip title={`Drafts without a date (${unscheduled.length})`} posts={unscheduled} onOpen={setOpen} empty="" />}
+
+      {slot && <SlotCard slot={slot} onClose={() => setSlot(null)} onChanged={load} onWritten={(p) => { setSlot(null); setOpen(p); load(); }} />}
 
       {open && (
         <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={() => { setOpen(null); load(); }}>

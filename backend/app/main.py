@@ -41,6 +41,17 @@ def _warn_linkedin_expiry():
         log.exception("linkedin expiry check failed")
 
 
+def _daily_plan():
+    try:
+        from .db import get_db
+        from .services import slots
+        db = get_db()
+        slots.ensure_slots(db)
+        slots.write_due(db)
+    except Exception:
+        log.exception("daily planning failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     s = get_settings()
@@ -49,6 +60,7 @@ async def lifespan(app: FastAPI):
         sched.add_job(_safe_tick, "interval", seconds=s.tick_seconds, max_instances=1, coalesce=True, id="tick")
         sched.add_job(_snapshot_subscribers, "cron", hour=0, minute=30, id="subs")
         sched.add_job(_warn_linkedin_expiry, "cron", hour=3, minute=30, id="linkedin_expiry")
+        sched.add_job(_daily_plan, "cron", hour=0, minute=45, id="plan")  # 06:15 IST
     sched.start()
     yield
     sched.shutdown(wait=False)

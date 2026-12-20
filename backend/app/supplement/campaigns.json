@@ -6,6 +6,13 @@
     "T24": { "from": "2026-12-20", "to": "2027-01-15", "why": "Ragi Choco Cookies launch" },
     "T28": { "from": "2026-12-20", "to": "2027-01-14", "why": "Makar Sankranti gift box (date to verify)" }
   },
+  "dated_posts": [
+    { "date": "2026-12-29", "channel": "email", "topic": "T28" },
+    { "date": "2026-12-31", "channel": "telegram", "topic": "T28" },
+    { "date": "2027-01-08", "channel": "telegram", "topic": "T24" },
+    { "date": "2027-01-12", "channel": "email", "topic": "T24" },
+    { "date": "2027-01-15", "channel": "telegram", "topic": "T24" }
+  ],
   "launches": [
     { "sku": "MM-RCC-05", "name": "Ragi Choco Cookies", "date": "2027-01-15" }
   ]

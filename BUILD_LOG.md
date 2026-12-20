@@ -31,6 +31,14 @@ The files in `data/` carry no dates, so we added our own in `backend/app/supplem
 ## Channels and pillars
 The planner places a pillar only on the channels `content_pillars.csv` lists for it (Telegram stands in for WhatsApp). With Instagram not built and Telegram capped at one post a week, "Snack moments" cannot reach its 25% share on listed channels alone.
 
+## Content engine
+- **Rhythm:** LinkedIn Monday, Wednesday and Friday; Telegram once a week; email every two weeks. Instagram's weekly target stays unmet because the channel is not built.
+- **Suggest, then write:** the calendar fills 14 days with topics without using AI; drafts are written 3 days ahead, to stay within the free AI quota.
+- **Share without Instagram:** every other Friday, LinkedIn offers a "Snack moments" topic marked *outside best channel*. It is never written or approved on its own.
+- **Campaign posts we invented:** gift box on 29 and 31 December, cookie launch on 8, 12 and 15 January (`campaigns.json`).
+- **Recipes we invented:** `supplement/recipes.csv`, for testing only, because the data has none. The newsletter may use only these. A real client must supply or approve recipes.
+- **Never say:** checked while typing, shown in a popup on approve or publish, and again by the server before sending.
+
 ## Known limits
 - We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
 - Telegram view counts are not available to bots (clicks are the proxy).

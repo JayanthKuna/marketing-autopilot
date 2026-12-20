@@ -34,6 +34,11 @@ def in_season(code: str | None, on: date) -> bool:
     return day >= start or day <= end  # yearly window that crosses New Year
 
 
+def dated_posts() -> list[dict]:
+    """Launch and festival posts fixed to a day."""
+    return _data()["dated_posts"]
+
+
 def unlaunched(on: date) -> dict[str, date]:
     """SKU -> launch date, for products not yet on sale on `on`."""
     out = {}

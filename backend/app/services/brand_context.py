@@ -60,5 +60,12 @@ def product_line(p: dict, on: date) -> str:
     return line
 
 
+@lru_cache
+def recipes() -> list[dict]:
+    """Recipes we wrote for testing (the client data has none)."""
+    with open(campaigns.SUPPLEMENT_DIR / "recipes.csv", newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
 def pillar_names() -> list[str]:
     return [p["pillar"] for p in pillars()]

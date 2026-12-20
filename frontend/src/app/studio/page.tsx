@@ -16,6 +16,8 @@ export default function Studio() {
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [topicId, setTopicId] = useState("");
   const [custom, setCustom] = useState("");
+  const [own, setOwn] = useState(false);
+  const [notes, setNotes] = useState("");
   const [pillar, setPillar] = useState("");
   const [channels, setChannels] = useState<Channel[]>(["telegram", "email"]);
   const [imageMode, setImageMode] = useState<ImageMode>("none");
@@ -31,9 +33,9 @@ export default function Studio() {
   async function generate() {
     setBusy(true); setErr(""); setDrafts([]);
     try {
-      const body = usingCustom ? { topic_text: custom, pillar, channels, image_mode: imageMode } : { topic_id: topicId, channels, image_mode: imageMode };
+      const body = usingCustom ? { topic_text: custom, pillar, channels, image_mode: imageMode, notes } : { topic_id: topicId, channels, image_mode: imageMode, notes };
       setDrafts(await api<Post[]>("/generate", { body }));
-      if (usingCustom) { setCustom(""); api<Topic[]>("/topics").then(setTopics); }
+      if (usingCustom) { setCustom(""); setOwn(false); api<Topic[]>("/topics").then(setTopics); }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
 
@@ -41,9 +43,9 @@ export default function Studio() {
     <div className="space-y-6">
       <h1 className="text-xl font-bold">Studio</h1>
       <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm">Pick a topic
-            <select value={topicId} onChange={(e) => { setTopicId(e.target.value); setCustom(""); }} className="mt-1 w-full rounded border px-2 py-2">
+        <div className="max-w-xl space-y-3">
+          <label className="block text-sm font-medium">Topic
+            <select value={topicId} onChange={(e) => { setTopicId(e.target.value); setOwn(false); setCustom(""); }} className="mt-1 w-full rounded border px-2 py-2 font-normal">
               <option value="">Choose a topic...</option>
               {pillars.map((p) => (
                 <optgroup key={p.pillar} label={p.pillar}>
@@ -52,12 +54,20 @@ export default function Studio() {
               ))}
             </select>
           </label>
-          <div className="text-sm">…or add your own topic
-            <div className="mt-1 flex gap-2">
-              <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="e.g. Why our chips are baked" className="min-w-0 flex-1 rounded border px-2 py-2" />
-              <select value={pillar} onChange={(e) => setPillar(e.target.value)} className="rounded border px-2">{pillars.map((p) => <option key={p.pillar}>{p.pillar}</option>)}</select>
+          <button type="button" aria-expanded={own} className="btn-secondary w-full" onClick={() => { setOwn(!own); setTopicId(""); setCustom(""); }}>
+            {own ? "× Use a listed topic instead" : "+ Create your own topic"}
+          </button>
+          {own && (
+            <div className="space-y-2">
+              <input autoFocus value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your topic, e.g. Why our chips are baked" className="w-full rounded border px-2 py-2 text-sm" />
+              <label className="block text-sm">Content pillar
+                <select value={pillar} onChange={(e) => setPillar(e.target.value)} className="mt-1 w-full rounded border px-2 py-2">{pillars.map((p) => <option key={p.pillar}>{p.pillar}</option>)}</select>
+              </label>
             </div>
-          </div>
+          )}
+          <label className="block text-sm font-medium">Anything only you know? <span className="font-normal text-stone-500">(optional)</span>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Real facts the AI may use: numbers, names, what happened" className="mt-1 w-full rounded border px-2 py-2 text-sm font-normal" />
+          </label>
         </div>
 
         <div className="flex flex-wrap items-start gap-8 text-sm">

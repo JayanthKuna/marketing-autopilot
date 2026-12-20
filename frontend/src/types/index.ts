@@ -3,7 +3,7 @@ export type Channel = "telegram" | "email" | "linkedin";
 export type ImageMode = "none" | "generate" | "prompt_only" | "upload" | "infographic";
 
 export interface Flag { rule: string; match: string; message: string }
-export interface GuardrailReport { ok: boolean; hard: Flag[]; soft: Flag[]; judge?: { ran: boolean; pass: boolean; issues: string[] } }
+export interface GuardrailReport { ok: boolean; hard: Flag[]; soft: Flag[]; judge?: { ran: boolean; pass: boolean; issues: string[]; voice_score?: number; voice_note?: string } }
 
 export interface Attempt { id: string; attempt_no: number; started_at: string; finished_at: string | null; outcome: string; http_status: number | null; error: string | null }
 
@@ -24,3 +24,4 @@ export interface AppSettings {
   auto_approve_telegram: boolean; auto_approve_email: boolean; missed_window_hours: number;
   telegram_max_per_week: number; email_min_days_between: number; configured: { telegram: boolean; email: boolean; linkedin: boolean; gemini: boolean; images: boolean };
 }
+export interface Slot { id: string; slot_date: string; channel: Channel; topic: string; pillar: string; outside_best_channel: boolean; when: string }

@@ -14,6 +14,8 @@ class Q:
     def update(self, row): self.op, self.payload = "update", row; return self
     def eq(self, k, v): self.filters.append(lambda r: r.get(k) == v); return self
     def gte(self, k, v): self.filters.append(lambda r: r.get(k) is not None and r[k] >= v); return self
+    def order(self, *_a, **_k): return self
+    def limit(self, _n): return self
     def lt(self, k, v): self.filters.append(lambda r: r.get(k) is not None and r[k] < v); return self
 
     def execute(self):

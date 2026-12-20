@@ -15,8 +15,10 @@ def pillar_channels() -> dict[str, set[str]]:
             for p in brand_context.pillars()}
 
 
-def pick_topics(db, slots: list[tuple[str, datetime]]) -> list[dict | None]:
-    """One topic (or None) per (channel, when) slot, in the same order."""
+def pick_topics(db, slots: list[tuple[str, datetime]], exclude: set | None = None,
+                outside: set[int] | None = None) -> list[dict | None]:
+    """One topic (or None) per (channel, when) slot, in the same order.
+    Slots whose index is in `outside` take Snack moments although the channel is not listed for it."""
     topics = db.table("topics").select("*").execute().data
     shares = {p["pillar"]: p["share"] for p in brand_context.pillars()}
     channels = pillar_channels()
@@ -29,19 +31,23 @@ def pick_topics(db, slots: list[tuple[str, datetime]]) -> list[dict | None]:
             counts[r["pillar"]] += 1
     total = max(sum(counts.values()), 1)
     chosen: list[dict | None] = []
-    for channel, when in slots:
+    taken = set(exclude or ())
+    for i, (channel, when) in enumerate(slots):
         on = campaigns.ist_date(when)
         pick = None
-        for pillar in sorted(shares, key=lambda k: counts[k] / total - shares[k]):
-            if channel not in channels[pillar]:
-                continue
-            pool = [t for t in topics if t["pillar"] == pillar and t not in chosen and campaigns.in_season(t.get("code"), on)]
+        if i in (outside or ()):
+            wanted = ["Snack moments"]
+        else:
+            wanted = [k for k in sorted(shares, key=lambda k: counts[k] / total - shares[k]) if channel in channels[k]]
+        for pillar in wanted:
+            pool = [t for t in topics if t["pillar"] == pillar and t["id"] not in taken and campaigns.in_season(t.get("code"), on)]
             if not pool:
                 continue
             least = min(t["times_used"] for t in pool)
             pick = random.choice([t for t in pool if t["times_used"] == least])
             counts[pillar] += 1
             total += 1
+            taken.add(pick["id"])
             break
         chosen.append(pick)
     return chosen

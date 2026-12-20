@@ -15,7 +15,9 @@ HEALTH = [
     r"\bimmunity\b", r"\bhelps? (you |kids )?(to )?(focus|concentrat\w+|sleep|digest\w*|stay (full|alert|active|sharp)|feel (full|light|energetic))\b",
     r"\b(improves?|sharpens?) (your )?(focus|concentration|memory|mood|sleep)\b", r"\bkeeps? you (full|fuller|energi[sz]ed|alert)\b", r"\bgut health\b", r"\bdigestion\b", r"\banti-?inflammatory\b", r"\bdisease\w*\b",
     r"\bgluten[\s-]?free\b", r"\blow[\s-]?gi\b", r"\bglycemic\b", r"\bmedical\b", r"\bclinically\b",
-    r"\bslim\w*\b", r"\bfat[\s-]?burn\w*\b", r"\bdetox\w*\b",
+    r"\bslim\w*\b",
+    r"\b(heart|gut|skin|bone)[\s-]?(health\w*|friendly)\b", r"\bgood for (your )?(health|heart|gut|skin|bones|sugar)\b",
+    r"\bsugar (kam|control)\b", r"\b(wazan|vajan) (kam|ghata\w*)\b", r"\bfat[\s-]?burn\w*\b", r"\bdetox\w*\b",
 ]
 AVOID_WORDS = [r"guilt[\s-]?free", r"super[\s-]?foods?", r"\bmiracle\b", r"\bclean[\s-]?eating\b"]
 COMPETITOR = [r"\b(slurrp farm|true elements|yoga bar|rite bite|too yumm|kellogg'?s|quaker|haldiram'?s|lays|kurkure|bingo|saffola|britannia|parle|sunfeast|amul|nestle|nestlé)\b",
@@ -58,6 +60,8 @@ def layer1(post: dict, product_names: list[str] | None = None) -> dict:
         add(hard, "competitor", m, "Do not mention or compare with other brands")
     for m in _find(CUSTOMER, full):
         add(hard, "customer_content", m, "No customer names, reviews or quotes without written permission")
+    if re.search(r"\bno added sugar\b", full, re.I):
+        add(hard, "sugar_free", "no added sugar", "Never imply a product has no sweetener")
     if re.search(r"sugar[\s-]?free", full, re.I):
         add(hard, "sugar_free", "sugar-free", "Never say sugar-free (products use jaggery or sugar)")
     if PLACEHOLDER.search(full):
@@ -101,6 +105,12 @@ def layer1(post: dict, product_names: list[str] | None = None) -> dict:
     return {"hard": hard, "soft": soft}
 
 
+def banned_in(text: str) -> list[str]:
+    """Never-say and avoid-list wording found in a free text such as a custom topic."""
+    found = _find(HEALTH + AVOID_WORDS + COMPETITOR, text) + re.findall(r"sugar[\s-]?free|no added sugar", text, re.I)
+    return sorted(set(found))
+
+
 def has_offer_language(text: str) -> bool:
     return bool(_find(OFFER_WORDS, text))
 
@@ -119,6 +129,7 @@ HARD RULES:
 - No invented statistics, prices, offer terms or facts that are not in the product facts.
 - A product marked NOT ON SALE may be announced as launching, never offered for order or described as available.
 - Avoid: guilt-free, superfood, miracle, detox, clean eating.
+- A first-person founder story may include company history and business details (a person approves every one). Still flag invented product facts, prices and offers.
 
 PRODUCT FACTS:
 {products}
@@ -128,10 +139,12 @@ Subject: {subject}
 Body:
 {body}
 
-Return JSON: {{"pass": boolean, "issues": [string]}}. "pass" is false if any hard rule is broken or any fact is invented."""
+Also rate how well it matches this voice: warm, a little cheeky, like a friend who knows food, short simple sentences, one idea, never preachy.
+Return JSON: {{"pass": boolean, "issues": [string], "voice_score": integer 1-5, "voice_note": string}}. "pass" is false if any hard rule is broken or any fact is invented. The voice score never affects "pass"."""
 
-JUDGE_SCHEMA = {"type": "object", "properties": {"pass": {"type": "boolean"}, "issues": {"type": "array", "items": {"type": "string"}}},
-                "required": ["pass", "issues"]}
+JUDGE_SCHEMA = {"type": "object", "properties": {"pass": {"type": "boolean"}, "issues": {"type": "array", "items": {"type": "string"}},
+                                                 "voice_score": {"type": "integer"}, "voice_note": {"type": "string"}},
+                "required": ["pass", "issues", "voice_score", "voice_note"]}
 
 
 def layer2(post: dict) -> dict:
@@ -141,7 +154,8 @@ def layer2(post: dict) -> dict:
     try:
         r = llm.generate_json(JUDGE_PROMPT.format(products=prods, channel=post["channel"], subject=post.get("subject") or "-",
                                                   body=post.get("body") or ""), JUDGE_SCHEMA, temperature=0.0)
-        return {"pass": bool(r.get("pass")), "issues": r.get("issues", []), "ran": True}
+        return {"pass": bool(r.get("pass")), "issues": r.get("issues", []), "ran": True,
+                "voice_score": r.get("voice_score"), "voice_note": r.get("voice_note")}
     except Exception as e:
         # Judge unavailable: do not silently pass. Layer 1 still enforced; mark as not-run so auto-approve is denied.
         return {"pass": True, "issues": [], "ran": False, "error": str(e)[:200]}

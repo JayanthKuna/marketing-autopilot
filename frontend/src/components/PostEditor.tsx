@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { CHANNELS, hasImage } from "@/lib/channels";
 import { fmtDateTime, inMinutes, istInputToIso, toIstInput, tomorrowAt } from "@/lib/time";
-import type { Post } from "@/types";
+import type { Flag, Post } from "@/types";
+import { BlockedDialog } from "./BlockedDialog";
 import { GuardrailPanel } from "./GuardrailPanel";
 import { StatusBadge } from "./StatusBadge";
 
@@ -20,33 +21,65 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
 
   const locked = LOCKED.includes(post.status);
   const dirty = body !== post.body || subject !== (post.subject ?? "") || tags !== (post.hashtags ?? []).join(" ");
-  const blocked = post.guardrail_report && !post.guardrail_report.ok;
+  const [live, setLive] = useState<Flag[] | null>(null);
+  const [popup, setPopup] = useState<Flag[] | null>(null);
+
+  // Instant "never say" check while typing (rules only, nothing is saved).
+  useEffect(() => {
+    if (!dirty) return;
+    const t = setTimeout(() => {
+      api<{ hard: Flag[] }>("/check-text", { body: { channel: post.channel, subject: subject || null, body, hashtags: tags.split(/\s+/).filter(Boolean) } })
+        .then((r) => setLive(r.hard)).catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, [dirty, subject, body, tags, post.channel]);
+
+  const flags = dirty ? live ?? [] : post.guardrail_report?.hard ?? [];
 
   async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
     setBusy(true); setErr(null);
     try { return await fn(); }
     catch (e) {
       if (e instanceof ApiError && e.status === 422) {
-        const hard = (e.detail as { hard?: { rule: string; match: string }[] })?.hard ?? [];
-        setErr("Blocked by brand rules: " + hard.map((h) => `${h.rule} “${h.match}”`).join(", "));
+        setPopup((e.detail as { hard?: Flag[] })?.hard ?? []);
         const fresh = await api<Post>(`/posts/${post.id}`).catch(() => null);
         if (fresh) setPost(fresh);
       } else setErr((e as Error).message);
     } finally { setBusy(false); }
   }
   const update = (p: Post) => { setPost(p); onChange?.(p); };
-  const save = () => run(async () => {
-    update(await api<Post>(`/posts/${post.id}`, { method: "PATCH", body: { subject: subject || null, body, hashtags: tags.split(/\s+/).filter(Boolean) } }));
+  const persist = async () => {
+    const saved = await api<Post>(`/posts/${post.id}`, { method: "PATCH", body: { subject: subject || null, body, hashtags: tags.split(/\s+/).filter(Boolean) } });
+    update(saved);
+    return saved;
+  };
+  const save = () => run(persist);
+  // Approve / schedule / publish: hold back anything that breaks the rules, saving unsaved edits first.
+  const release = (path: string, payload?: unknown) => {
+    if (flags.length) return setPopup(flags);
+    return run(async () => {
+      if (dirty) {
+        const saved = await persist();
+        if (!saved.guardrail_report?.ok) return setPopup(saved.guardrail_report?.hard ?? []);
+      }
+      update(await api<Post>(`/posts/${post.id}/${path}`, { method: "POST", body: payload ?? {} }));
+    });
+  };
+  const rewrite = (action: "fix" | "shorter" | "cheekier") => run(async () => {
+    if (dirty) await persist();
+    const next = await api<Post>(`/posts/${post.id}/rewrite`, { body: { action } });
+    update(next);
+    setBody(next.body); setSubject(next.subject ?? ""); setTags((next.hashtags ?? []).join(" "));
   });
   const act = (path: string, body?: unknown) => run(async () => update(await api<Post>(`/posts/${post.id}/${path}`, { method: "POST", body: body ?? {} })));
-  const schedule = () => act("schedule", { scheduled_at: istInputToIso(when) });
+  const schedule = () => release("schedule", { scheduled_at: istInputToIso(when) });
   const del = () => run(async () => { await api(`/posts/${post.id}`, { method: "DELETE" }); onChange?.(null); });
 
   const limit = CHANNELS[post.channel].limit;
   const words = body.replace(/https?:\/\/\S+/g, "").split(/\s+/).filter(Boolean).length;
   const publishNow = () => {
     if (post.channel === "linkedin" && !window.confirm("This publishes to the connected LinkedIn profile now. Continue?")) return;
-    act("publish-now");
+    release("publish-now");
   };
   return (
     <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
@@ -87,7 +120,22 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
         </details>
       )}
 
+      {dirty && flags.length > 0 && (
+        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">
+          Never say: {flags.map((f, i) => <mark key={i} className="mr-1 bg-red-200">{f.match || f.rule}</mark>)}
+        </div>
+      )}
+      {!locked && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-stone-500">Ask AI to</span>
+          <button className="chip" disabled={busy} onClick={() => rewrite("fix")}>Fix issues</button>
+          <button className="chip" disabled={busy} onClick={() => rewrite("shorter")}>Shorten</button>
+          <button className="chip" disabled={busy} onClick={() => rewrite("cheekier")}>Make cheekier</button>
+          {busy && <span className="text-xs text-stone-500">Working…</span>}
+        </div>
+      )}
       <GuardrailPanel report={post.guardrail_report} />
+      {popup && <BlockedDialog flags={popup} text={`${subject}\n${body}`} onClose={() => setPopup(null)} onFix={() => { setPopup(null); rewrite("fix"); }} />}
       {post.last_error && <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{post.last_error}</div>}
       {err && <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">{err}</div>}
 
@@ -102,16 +150,16 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
           </div>
           <div className="flex flex-wrap gap-2">
             {dirty && <button className="btn-secondary" disabled={busy} onClick={save}>Save edits</button>}
-            {post.status === "draft" && <button className="btn-secondary" disabled={busy || dirty || !!blocked} onClick={() => act("approve")}>Approve</button>}
-            <button className="btn-primary" disabled={busy || dirty || !!blocked} onClick={schedule}>
+            {post.status === "draft" && <button className="btn-secondary" disabled={busy} onClick={() => release("approve")}>Approve</button>}
+            <button className="btn-primary" disabled={busy} onClick={schedule}>
               {post.status === "scheduled" ? "Reschedule" : "Approve & schedule"}
             </button>
-            <button className="btn-secondary" disabled={busy || dirty || !!blocked} onClick={publishNow}>Publish now</button>
+            <button className="btn-secondary" disabled={busy} onClick={publishNow}>Publish now</button>
             {["failed", "missed", "needs_review"].includes(post.status) && <button className="btn-secondary" disabled={busy} onClick={() => act("retry")}>Retry</button>}
             {post.status === "needs_review" && <button className="btn-secondary" disabled={busy} onClick={() => act("mark-published")}>Mark published</button>}
             <button className="ml-auto text-sm text-red-700 hover:underline" disabled={busy} onClick={del}>Delete</button>
           </div>
-          {dirty && <p className="text-xs text-stone-500">Save your edits to re-run the brand check before approving.</p>}
+          {dirty && <p className="text-xs text-stone-500">Unsaved edits are saved and checked again when you approve or publish.</p>}
         </div>
       )}
     </div>

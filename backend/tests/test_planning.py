@@ -4,9 +4,8 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi import HTTPException
 
-from app.routers import plan as plan_router
 from app.routers import posts
-from app.services import brand_context, campaigns, planner
+from app.services import brand_context, campaigns, guardrails, planner, slots
 from tests.fakedb import FakeDB
 
 
@@ -39,21 +38,6 @@ def test_approving_after_the_planned_time_asks_for_a_new_one(db):
     assert e.value.status_code == 409 and p["status"] == "draft"
 
 
-def test_planning_twice_does_not_duplicate(monkeypatch):
-    db = FakeDB()
-    db.tables["settings"][0].update(telegram_max_per_week=1, email_min_days_between=14)
-    monkeypatch.setattr(plan_router, "get_db", lambda: db)
-    monkeypatch.setattr(plan_router.planner, "pick_topics", lambda _db, slots: [{"id": None}] * len(slots))
-
-    def fake_create(_db, _topic, channels, _mode, scheduled):
-        return [db.add_post(channel=c, status="draft", scheduled_at=scheduled[c]) for c in channels]
-
-    monkeypatch.setattr(plan_router, "create_posts", fake_create)
-    body = plan_router.PlanIn(weeks=4)
-    assert plan_router.plan(body)["created"] == 6
-    assert plan_router.plan(body)["created"] == 0
-
-
 def _topics_db():
     db = FakeDB()
     db.tables["topics"] = [{"id": t["topic_id"], "code": t["topic_id"], "pillar": t["pillar"], "topic": t["topic"],
@@ -81,3 +65,54 @@ def test_unlaunched_product_is_flagged_until_launch_day():
     cookie = next(p for p in brand_context.products() if p["sku"] == "MM-RCC-05")
     assert "NOT ON SALE" in brand_context.product_line(cookie, date(2027, 1, 14))
     assert "NOT ON SALE" not in brand_context.product_line(cookie, date(2027, 1, 15))
+
+
+def _plan_db():
+    db = _topics_db()
+    db.tables["settings"][0].update(telegram_max_per_week=1, email_min_days_between=14)
+    return db
+
+
+def test_planning_twice_does_not_duplicate():
+    db = _plan_db()
+    assert slots.ensure_slots(db, today=date(2027, 2, 7)) > 0
+    assert slots.ensure_slots(db, today=date(2027, 2, 7)) == 0
+
+
+def test_fortnight_follows_the_rhythm():
+    db = _plan_db()
+    slots.ensure_slots(db, today=date(2027, 2, 7))  # a Sunday
+    rows = db.tables["plan_slots"]
+    counts = {c: sum(r["channel"] == c for r in rows) for c in slots.RHYTHM}
+    assert counts == {"linkedin": 6, "telegram": 2, "email": 1}
+    pillar = {t["id"]: t["pillar"] for t in db.tables["topics"]}
+    for r in rows:
+        listed = r["channel"] in planner.pillar_channels()[pillar[r["topic_id"]]]
+        assert listed != r["outside_best_channel"]  # off-channel only when clearly marked
+    assert sum(r["outside_best_channel"] for r in rows) == 1
+
+
+def test_campaign_posts_take_their_day():
+    db = _plan_db()
+    slots.ensure_slots(db, today=date(2027, 1, 7))
+    launch = [r for r in db.tables["plan_slots"] if r["slot_date"] == "2027-01-15" and r["channel"] == "telegram"]
+    assert [r["topic_id"] for r in launch] == ["T24"]
+
+
+def test_off_channel_suggestions_are_not_written_automatically(monkeypatch):
+    db = _plan_db()
+    day = (campaigns.ist_date() + timedelta(days=1)).isoformat()
+    db.tables["plan_slots"] = [{"id": "s1", "slot_date": day, "channel": "linkedin", "topic_id": "T07",
+                               "status": "suggested", "outside_best_channel": True}]
+    monkeypatch.setattr(slots, "write_slot", lambda *a: pytest.fail("must wait for the founder"))
+    assert slots.write_due(db) == 0
+
+
+@pytest.mark.parametrize("text", ["Good for your heart", "No added sugar here", "wazan kam karo", "Our gut-friendly mix"])
+def test_more_never_say_wording_is_caught(text):
+    assert guardrails.banned_in(text)
+
+
+def test_our_recipes_pass_the_brand_rules():
+    for r in brand_context.recipes():
+        assert not guardrails.banned_in(f"{r['name']} {r['steps']}"), r["name"]

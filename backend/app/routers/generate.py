@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from ..channels import CHANNELS
 from ..db import get_db
-from ..services import brand_context, generator
+from ..services import brand_context, generator, guardrails
 
 router = APIRouter()
 
@@ -16,16 +16,25 @@ class GenerateIn(BaseModel):
     pillar: str | None = None
     channels: list[str]
     image_mode: str = "none"   # none | generate | prompt_only
+    notes: str | None = None   # facts only the founder knows
 
 
 def _settings(db) -> dict:
     return db.table("settings").select("*").eq("id", 1).execute().data[0]
 
 
-def create_posts(db, topic: dict, channels: list[str], image_mode: str, scheduled: dict | None = None) -> list[dict]:
+def _recent_openings(db, channel: str) -> list[str]:
+    rows = db.table("posts").select("body").eq("channel", channel).order("created_at", desc=True).limit(4).execute().data
+    return [r["body"][:80].replace("\n", " ") for r in rows]
+
+
+def create_posts(db, topic: dict, channels: list[str], image_mode: str, scheduled: dict | None = None,
+                 notes: str | None = None) -> list[dict]:
     settings = _settings(db)
+    avoid = {c: _recent_openings(db, c) for c in channels}
     with ThreadPoolExecutor(max_workers=3) as ex:
-        drafts = list(ex.map(lambda c: generator.generate_post(topic, c, image_mode, publish_at=(scheduled or {}).get(c)), channels))
+        drafts = list(ex.map(lambda c: generator.generate_post(
+            topic, c, image_mode, publish_at=(scheduled or {}).get(c), notes=notes, avoid=avoid[c]), channels))
     out = []
     for d in drafts:
         if generator.can_auto_approve(d, settings):
@@ -51,6 +60,9 @@ def generate(body: GenerateIn):
         raise HTTPException(400, f"Unknown or empty channels: {bad}")
     if body.image_mode not in ("none", "generate", "prompt_only"):
         raise HTTPException(400, "Invalid image_mode")
+    banned = guardrails.banned_in(f"{body.topic_text or ''} {body.notes or ''}")
+    if banned:
+        raise HTTPException(400, f"Remove wording the brand never uses before generating: {', '.join(banned)}")
     if body.topic_id:
         rows = db.table("topics").select("*").eq("id", body.topic_id).execute().data
         if not rows:
@@ -60,4 +72,4 @@ def generate(body: GenerateIn):
         topic = db.table("topics").insert({"pillar": body.pillar, "topic": body.topic_text.strip()}).execute().data[0]
     else:
         raise HTTPException(400, "Provide topic_id, or topic_text and a valid pillar")
-    return create_posts(db, topic, body.channels, body.image_mode)
+    return create_posts(db, topic, body.channels, body.image_mode, notes=(body.notes or "").strip() or None)

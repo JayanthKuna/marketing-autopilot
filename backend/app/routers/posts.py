@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 
+from ..channels import CHANNELS
 from ..db import get_db
 from ..services import generator, guardrails, worker
 
@@ -71,6 +72,44 @@ def edit(pid: str, body: EditIn):
     fields.update(guardrail_report=report, risk_level=generator.risk_level(merged), auto_approved=False)
     if post["status"] in ("approved", "scheduled"):
         fields["status"] = "draft"  # edits need re-approval
+    return _upd(db, pid, **fields)
+
+
+class TextIn(BaseModel):
+    channel: str
+    subject: str | None = None
+    body: str = ""
+    hashtags: list[str] = []
+
+
+@router.post("/check-text")
+def check_text(body: TextIn):
+    """Instant rule check while typing: deterministic rules only, no AI, nothing saved."""
+    if body.channel not in CHANNELS:
+        raise HTTPException(400, "Unknown channel")
+    return guardrails.layer1(body.model_dump())
+
+
+class RewriteIn(BaseModel):
+    action: str
+
+
+@router.post("/posts/{pid}/rewrite")
+def rewrite(pid: str, body: RewriteIn):
+    db = get_db()
+    post = _get(db, pid)
+    if post["status"] in ("publishing", "published"):
+        raise HTTPException(409, f"Cannot edit a {post['status']} post")
+    if body.action not in generator.REWRITES:
+        raise HTTPException(400, "Unknown action")
+    try:
+        fields = generator.rewrite(post, body.action)
+    except RuntimeError as e:
+        raise HTTPException(502, str(e)[:300]) from None
+    merged = {**post, **fields}
+    fields.update(guardrail_report=guardrails.check(merged), risk_level=generator.risk_level(merged), auto_approved=False)
+    if post["status"] in ("approved", "scheduled"):
+        fields["status"] = "draft"  # new words need approval again
     return _upd(db, pid, **fields)
 
 
