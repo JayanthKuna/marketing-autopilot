@@ -35,6 +35,11 @@ export default function Studio() {
   useEffect(() => { api<Topic[]>("/topics").then(setTopics); api<Pillar[]>("/pillars").then((p) => { setPillars(p); setPillar(p[0]?.pillar ?? ""); }); }, []);
   const toggle = (c: Channel) => setChannels((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]));
   const usingCustom = custom.trim().length > 0;
+  const names = (ids: Channel[]) => ids.map((c) => CHANNELS[c].label).join(", ");
+  const activePillar = pillars.find((p) => p.pillar === (own ? pillar : topics.find((t) => t.id === topicId)?.pillar));
+  const offChannel = activePillar ? channels.filter((c) => !activePillar.channels.includes(c)) : [];
+  // Choosing a topic ticks the channels recommended for its pillar; the founder can still change them.
+  const recommend = (name?: string) => { const found = pillars.find((p) => p.pillar === name); if (found) setChannels(found.channels); };
   const ready = channels.length > 0 && (usingCustom ? !!pillar : !!topicId);
 
   async function generate() {
@@ -53,23 +58,23 @@ export default function Studio() {
       <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
         <div className="max-w-xl space-y-3">
           <label className="block text-sm font-medium">Topic
-            <select value={topicId} onChange={(e) => { setTopicId(e.target.value); setOwn(false); setCustom(""); }} className="mt-1 w-full rounded border px-2 py-2 font-normal">
+            <select value={topicId} onChange={(e) => { setTopicId(e.target.value); setOwn(false); setCustom(""); recommend(topics.find((t) => t.id === e.target.value)?.pillar); }} className="mt-1 w-full rounded border px-2 py-2 font-normal">
               <option value="">Choose a topic...</option>
               {pillars.map((p) => (
-                <optgroup key={p.pillar} label={p.pillar}>
+                <optgroup key={p.pillar} label={`${p.pillar} (${names(p.channels)})`}>
                   {topics.filter((t) => t.pillar === p.pillar).map((t) => <option key={t.id} value={t.id}>{t.topic}{t.times_used ? ` (used ${t.times_used}x)` : ""}</option>)}
                 </optgroup>
               ))}
             </select>
           </label>
-          <button type="button" aria-expanded={own} className="btn-secondary w-full" onClick={() => { setOwn(!own); setTopicId(""); setCustom(""); }}>
+          <button type="button" aria-expanded={own} className="btn-secondary w-full" onClick={() => { setOwn(!own); setTopicId(""); setCustom(""); if (!own) recommend(pillar); }}>
             {own ? "× Use a listed topic instead" : "+ Create your own topic"}
           </button>
           {own && (
             <div className="space-y-2">
               <input autoFocus value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your topic, e.g. Why our chips are baked" className="w-full rounded border px-2 py-2 text-sm" />
               <label className="block text-sm">Content pillar
-                <select value={pillar} onChange={(e) => setPillar(e.target.value)} className="mt-1 w-full rounded border px-2 py-2">{pillars.map((p) => <option key={p.pillar}>{p.pillar}</option>)}</select>
+                <select value={pillar} onChange={(e) => { setPillar(e.target.value); recommend(e.target.value); }} className="mt-1 w-full rounded border px-2 py-2">{pillars.map((p) => <option key={p.pillar} value={p.pillar}>{p.pillar} ({names(p.channels)})</option>)}</select>
               </label>
             </div>
           )}
@@ -96,6 +101,11 @@ export default function Studio() {
             <div className="mt-1 text-xs text-stone-500">{IMAGE_MODES.find((m) => m.v === imageMode)?.hint}</div>
           </div>
         </div>
+        {offChannel.length > 0 && activePillar && (
+          <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-800">
+            Just a caution: {activePillar.pillar} content is better posted on {names(activePillar.channels)}. You can still generate for {names(offChannel)}; it will be written without a sales push.
+          </p>
+        )}
         <button className="btn-primary" disabled={!ready || busy} onClick={generate}>{busy ? "Writing... (up to a minute)" : "Generate"}</button>
         {err && <p className="text-sm text-red-700">{err}</p>}
       </div>

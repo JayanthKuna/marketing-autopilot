@@ -23,5 +23,8 @@ def add_topic(body: TopicIn):
 
 @router.get("/pillars")
 def pillars():
-    from ..services import brand_context
-    return brand_context.pillars()
+    from ..channels import CHANNELS
+    from ..services import brand_context, planner
+    listed = planner.pillar_channels()
+    # "channels": the recommended ones we can actually publish to
+    return [{**p, "channels": [c for c in CHANNELS if c in listed[p["pillar"]]]} for p in brand_context.pillars()]

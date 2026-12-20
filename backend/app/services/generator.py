@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 from ..channels import CHANNELS
 from ..config import get_settings
-from . import brand_context, campaigns, guardrails, images, infographic, links, llm
+from . import brand_context, campaigns, guardrails, images, infographic, links, llm, planner
 from .publishers.base import has_image
 
 LOW_RISK_PILLARS = {"Millet 101", "Snack moments", "Behind the scenes"}
@@ -75,6 +75,10 @@ def _extra(pillar: str, channel: str) -> str:
     return "\n".join(bits)
 
 
+OFF_CHANNEL = ("This channel is not a usual one for this content pillar. Keep the pillar's own theme and tone. Ignore any 'offer-led' instruction: "
+               "no sales push, price, offer or buy-now wording. A gentle link is enough.")
+
+
 def _products_text(topic_text: str, on: date) -> str:
     return "\n".join(brand_context.product_line(p, on) for p in brand_context.relevant_products(topic_text))
 
@@ -87,6 +91,8 @@ def generate_post(topic: dict, channel: str, image_mode: str = "none", feedback:
     desc = next((p["description"] for p in brand_context.pillars() if p["pillar"] == pillar), "")
     on = campaigns.ist_date(publish_at)
     extra = _extra(pillar, channel)
+    if planner.off_channel(pillar, channel):
+        extra += f"\n{OFF_CHANNEL}"
     if notes:
         extra += f"\nFACTS FROM THE FOUNDER (true, you may use them, do not add to them): {notes}"
     if avoid:
@@ -138,7 +144,7 @@ BRAND VOICE:
 PRODUCT FACTS (the only ones you may state):
 {_products_text(post.get('subject') or post['body'], on)}
 
-CHANNEL RULES: {ch['brief']}
+CHANNEL RULES: {ch['brief']} {OFF_CHANNEL if planner.off_channel(post.get('pillar'), post['channel']) else ''}
 TASK: {REWRITES[action]}
 PROBLEMS FOUND: {problems or 'none'}
 Keep this link exactly once, unchanged: {url}

@@ -17,7 +17,7 @@ export interface Post {
 }
 
 export interface Topic { id: string; code: string | null; pillar: string; topic: string; times_used: number }
-export interface Pillar { pillar: string; description: string; share: number }
+export interface Pillar { pillar: string; description: string; share: number; channels: Channel[] }
 export interface Alert { id: string; kind: string; message: string; sent_via: string; ok: boolean; ts: string; acknowledged: boolean }
 export interface StatusInfo { problems: { id: string; channel: Channel; status: Status; last_error: string | null; scheduled_at: string | null }[]; needs_review: number; alerts: Alert[] }
 export interface AppSettings {

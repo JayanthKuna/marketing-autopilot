@@ -51,6 +51,12 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - **Simulated failure:** testers cannot revoke our real tokens, so one click makes the next send fail with a server error (retried) or a revoked token (fails and alerts). It is labelled "Simulated" in the log and switches off after one use. It does not prove the platforms' real error replies, which the unit tests cover with faked responses.
 - **Time picker:** scroll wheels in IST.
 
+## Channel guidance per pillar
+- The Studio shows each pillar's recommended channels and ticks them when a topic is chosen.
+- Other channels get a caution, not a block: the file says "best" channels, and three of the five pillars have only one channel we can publish to.
+- Off-channel drafts are written without a sales push, carry a "Channel fit" note and never auto-approve.
+- AI topic suggestions were left out: the 30 supplied topics plus the founder's own are enough.
+
 ## Customer reviews: link check deliberately not built
 - **Rule:** `brand_voice.md` bars customer names, photos or reviews without written permission, so anything that reads as a review is held. The writer is told never to produce one.
 - **What you see:** when a post is held for this reason, the popup has a "Verify link" box marked *Preview, not active*. It shows where the step would sit. It sends and saves nothing, and never releases the post.

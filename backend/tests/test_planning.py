@@ -130,3 +130,21 @@ def test_unnamed_customer_reviews_are_held(body):
 @pytest.mark.parametrize("body", ["A crunchy way to finish a long afternoon.", "Our customer support team packs a smile.", "Tell us what you snack on."])
 def test_ordinary_warm_lines_pass(body):
     assert not _customer_flags(body)
+
+
+def test_off_channel_posts_get_a_caution_not_a_block():
+    post = {"channel": "telegram", "pillar": "Founder journey", "body": "How we started."}
+    out = guardrails.layer1(post)
+    assert not out["hard"]
+    assert any(f["rule"] == "channel_choice" and "LinkedIn" in f["message"] for f in out["soft"])
+    assert not guardrails.layer1({**post, "pillar": "Snack moments"})["soft"]
+
+
+def test_writer_drops_the_sales_push_only_off_channel(monkeypatch):
+    from app.services import generator
+    seen = []
+    monkeypatch.setattr(generator, "_ask", lambda prompt, channel: seen.append(prompt) or {})
+    monkeypatch.setattr(generator, "_build", lambda *a, **k: None)
+    for pillar in ("Millet 101", "Offers and launches"):
+        generator.generate_post({"pillar": pillar, "topic": "x"}, "telegram")
+    assert generator.OFF_CHANNEL in seen[0] and generator.OFF_CHANNEL not in seen[1]

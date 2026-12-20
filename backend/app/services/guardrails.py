@@ -92,6 +92,10 @@ def layer1(post: dict, product_names: list[str] | None = None) -> dict:
         words = len(re.sub(r"https?://\S+", "", body).split())
         if not ch["min_words"] <= words <= ch["max_words"]:
             add(soft, "word_count", f"{words} words", f"{ch['label']} posts should be {ch['min_words']}-{ch['max_words']} words")
+    from .planner import off_channel, pillar_channels
+    if off_channel(post.get("pillar"), post["channel"]):
+        best = ", ".join(CHANNELS[c]["label"] for c in CHANNELS if c in pillar_channels()[post["pillar"]])
+        add(soft, "channel_choice", "", f"{post['pillar']} posts are best on {best}. You can still publish this one")
     if ch["has_subject"]:
         if not subject.strip():
             add(hard, "subject_missing", "", "Email needs a subject line")

@@ -15,6 +15,12 @@ def pillar_channels() -> dict[str, set[str]]:
             for p in brand_context.pillars()}
 
 
+def off_channel(pillar: str | None, channel: str) -> bool:
+    """True when the client's content_pillars.csv does not list this channel for the pillar."""
+    listed = pillar_channels().get(pillar or "")
+    return bool(listed) and channel not in listed
+
+
 def pick_topics(db, slots: list[tuple[str, datetime]], exclude: set | None = None,
                 outside: set[int] | None = None) -> list[dict | None]:
     """One topic (or None) per (channel, when) slot, in the same order.
