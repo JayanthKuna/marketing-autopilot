@@ -46,7 +46,11 @@ def _generate(prompt: str) -> bytes:
 
 def generate_and_store(prompt: str) -> str:
     """Returns the public URL, or raises ImageError."""
-    data = _generate(prompt)
+    return store(_generate(prompt))
+
+
+def store(data: bytes) -> str:
+    """Save picture bytes to public storage and return the URL."""
     ext, mime = ("png", "image/png") if data.startswith(b"\x89PNG") else ("jpg", "image/jpeg")
     path = f"{uuid.uuid4().hex}.{ext}"
     try:
@@ -54,4 +58,4 @@ def generate_and_store(prompt: str) -> str:
         bucket.upload(path, data, {"content-type": mime})
         return bucket.get_public_url(path)
     except Exception:
-        raise ImageError("picture was made but could not be saved to storage") from None
+        raise ImageError("the picture could not be saved to storage") from None

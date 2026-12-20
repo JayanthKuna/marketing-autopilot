@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { CHANNELS, hasImage } from "@/lib/channels";
+import { CHANNELS } from "@/lib/channels";
 import { fmtDateTime, inMinutes, istInputToIso, toIstInput, tomorrowAt } from "@/lib/time";
 import type { Flag, Post } from "@/types";
 import { BlockedDialog } from "./BlockedDialog";
+import { ImagePanel } from "./ImagePanel";
 import { GuardrailPanel } from "./GuardrailPanel";
 import { StatusBadge } from "./StatusBadge";
 
@@ -108,10 +109,7 @@ export function PostEditor({ post: initial, onChange }: { post: Post; onChange?:
           className="w-full rounded border border-stone-300 px-3 py-1.5 text-sm" />
       )}
 
-      {hasImage(post) && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.image_url!} alt="Post picture" className="max-h-56 rounded-lg border" />
-      )}
+      <ImagePanel post={post} locked={locked} onChange={update} />
       {post.image_prompt && post.image_mode !== "none" && (
         <details className="rounded bg-stone-50 p-2 text-xs text-stone-600">
           <summary className="cursor-pointer font-medium">{post.image_mode === "prompt_only" ? "Image brief for the designer" : "Image prompt used"}</summary>

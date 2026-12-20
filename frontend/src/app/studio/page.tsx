@@ -7,7 +7,8 @@ import type { Channel, ImageMode, Pillar, Post, Topic } from "@/types";
 
 const IMAGE_MODES: { v: ImageMode; label: string; hint: string }[] = [
   { v: "none", label: "No image", hint: "Text only" },
-  { v: "generate", label: "Generate AI image", hint: "A free AI picture; it falls back to a designer brief if unavailable" },
+  { v: "generate", label: "AI photo", hint: "A photorealistic AI picture; it falls back to a designer brief if unavailable" },
+  { v: "infographic", label: "Infographic", hint: "A title and key points drawn from the post, with exact, rule-checked text" },
   { v: "prompt_only", label: "Prompt for designer", hint: "Writes an image brief, no picture" },
 ];
 
@@ -79,7 +80,7 @@ export default function Studio() {
           </div>
           <div>
             <div className="mb-1 font-medium">Image</div>
-            <div className="inline-flex overflow-hidden rounded-lg border border-stone-300">
+            <div className="inline-flex flex-wrap overflow-hidden rounded-lg border border-stone-300">
               {IMAGE_MODES.map((m) => (
                 <button key={m.v} title={m.hint} onClick={() => setImageMode(m.v)}
                   className={`px-3 py-1.5 text-sm ${imageMode === m.v ? "bg-amber-700 text-white" : "bg-white hover:bg-stone-50"}`}>{m.label}</button>

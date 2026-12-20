@@ -39,6 +39,12 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - **Recipes we invented:** `supplement/recipes.csv`, for testing only, because the data has none. The newsletter may use only these. A real client must supply or approve recipes.
 - **Never say:** checked while typing, shown in a popup on approve or publish, and again by the server before sending.
 
+## Pictures
+- **Choices:** AI photo (Cloudflare), infographic, upload, or a designer brief.
+- **Infographics are drawn by code** (Pillow), not by an image model: models garble lettering, and words inside a picture could not be checked. The AI writes the title and points, they pass the brand check, then the backend draws them. They use no image credits.
+- **Upload and edit** happen in the browser (crop, rotate, brightness, contrast, caption). The caption is rule-checked and the founder confirms the right to use the picture. The app cannot detect a face or a customer in a photo.
+- Changing a picture on an approved post sends it back to draft.
+
 ## Customer reviews: link check deliberately not built
 - **Rule:** `brand_voice.md` bars customer names, photos or reviews without written permission, so anything that reads as a review is held. The writer is told never to produce one.
 - **What you see:** when a post is held for this reason, the popup has a "Verify link" box marked *Preview, not active*. It shows where the step would sit. It sends and saves nothing, and never releases the post.

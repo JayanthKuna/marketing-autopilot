@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 from ..channels import CHANNELS
 from ..config import get_settings
-from . import brand_context, campaigns, guardrails, images, links, llm
+from . import brand_context, campaigns, guardrails, images, infographic, links, llm
 from .publishers.base import has_image
 
 LOW_RISK_PILLARS = {"Millet 101", "Snack moments", "Behind the scenes"}
@@ -179,6 +179,12 @@ def _build(data: dict, topic: dict, channel: str, image_mode: str, prompt: str, 
         data = _ask(f"{prompt}\n\nYour previous draft was rejected. Rewrite it without these problems: {notes}", channel)
         return _build(data, topic, channel, image_mode, prompt, revise=False)
     post["risk_level"] = risk_level(post)
+    if image_mode == "infographic":
+        try:
+            post["image_url"] = images.store(infographic.make(post))
+        except (images.ImageError, infographic.InfographicError) as e:
+            post["image_mode"] = "none"
+            post["image_note"] = f"No infographic was made ({e}). You can try again from the draft."
     if image_mode == "generate" and post["image_prompt"]:
         try:
             post["image_url"] = images.generate_and_store(post["image_prompt"])

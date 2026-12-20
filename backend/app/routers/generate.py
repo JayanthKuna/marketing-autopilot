@@ -15,7 +15,7 @@ class GenerateIn(BaseModel):
     topic_text: str | None = None
     pillar: str | None = None
     channels: list[str]
-    image_mode: str = "none"   # none | generate | prompt_only
+    image_mode: str = "none"   # none | generate | infographic | prompt_only
     notes: str | None = None   # facts only the founder knows
 
 
@@ -58,7 +58,7 @@ def generate(body: GenerateIn):
     bad = [c for c in body.channels if c not in CHANNELS]
     if bad or not body.channels:
         raise HTTPException(400, f"Unknown or empty channels: {bad}")
-    if body.image_mode not in ("none", "generate", "prompt_only"):
+    if body.image_mode not in ("none", "generate", "infographic", "prompt_only"):
         raise HTTPException(400, "Invalid image_mode")
     banned = guardrails.banned_in(f"{body.topic_text or ''} {body.notes or ''}")
     if banned:

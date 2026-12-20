@@ -135,6 +135,9 @@ HARD RULES:
 PRODUCT FACTS:
 {products}
 
+APPROVED RECIPES (these may be described; they are not invented facts):
+{recipes}
+
 POST ({channel}):
 Subject: {subject}
 Body:
@@ -153,7 +156,7 @@ def layer2(post: dict) -> dict:
     on = campaigns.ist_date(post.get("scheduled_at"))
     prods = "\n".join(brand_context.product_line(p, on) for p in brand_context.products())
     try:
-        r = llm.generate_json(JUDGE_PROMPT.format(products=prods, channel=post["channel"], subject=post.get("subject") or "-",
+        r = llm.generate_json(JUDGE_PROMPT.format(products=prods, recipes="\n".join(f"- {x['name']}: {x['steps']}" for x in brand_context.recipes()), channel=post["channel"], subject=post.get("subject") or "-",
                                                   body=post.get("body") or ""), JUDGE_SCHEMA, temperature=0.0)
         return {"pass": bool(r.get("pass")), "issues": r.get("issues", []), "ran": True,
                 "voice_score": r.get("voice_score"), "voice_note": r.get("voice_note")}
