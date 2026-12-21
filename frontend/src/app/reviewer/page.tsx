@@ -6,16 +6,16 @@ import { api } from "@/lib/api";
 interface Info { telegram_url: string | null; telegram_qr: string | null; linkedin_url: string | null; linkedin_visibility?: string; simulate: string | null }
 const MODES = [["transient", "Server error (retries, then succeeds)"], ["permanent", "Revoked token (fails and alerts)"]];
 
-export default function Tester() {
+export default function Reviewer() {
   const [info, setInfo] = useState<Info | null>(null);
   const [err, setErr] = useState("");
-  const load = useCallback(() => { api<Info>("/tester").then(setInfo).catch((e) => setErr(e.message)); }, []);
+  const load = useCallback(() => { api<Info>("/reviewer").then(setInfo).catch((e) => setErr(e.message)); }, []);
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, [load]);
-  const arm = (mode: string | null) => api("/tester/simulate", { body: { mode } }).then(load).catch((e) => setErr(e.message));
+  const arm = (mode: string | null) => api("/reviewer/simulate", { body: { mode } }).then(load).catch((e) => setErr(e.message));
 
   return (
     <div className="max-w-2xl space-y-4 text-sm">
-      <h1 className="text-xl font-bold">Tester guide</h1>
+      <h1 className="text-xl font-bold">Reviewer guide</h1>
       {err && <p className="text-red-700">{err}</p>}
 
       <section className="flex flex-wrap items-center gap-4 rounded-xl border border-stone-200 bg-white p-4">

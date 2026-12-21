@@ -1,4 +1,4 @@
-"""Tester page: how to join the test channel, and the failure switch. Also campaign days for the calendar."""
+"""Reviewer page: how to join the test channel, and the failure switch. Also campaign days for the calendar."""
 import base64
 import io
 import logging
@@ -37,8 +37,8 @@ def _qr(url: str) -> str:
     return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
 
 
-@router.get("/tester")
-def tester():
+@router.get("/reviewer")
+def reviewer():
     link = telegram_link()
     return {"telegram_url": link, "telegram_qr": _qr(link) if link else None,
             "linkedin_url": get_settings().linkedin_profile_url or None, "linkedin_visibility": linkedin_auth.visibility(get_db()), "simulate": simulate.current(get_db())}
@@ -48,7 +48,7 @@ class SimulateIn(BaseModel):
     mode: str | None = None
 
 
-@router.post("/tester/simulate")
+@router.post("/reviewer/simulate")
 def set_simulation(body: SimulateIn):
     if body.mode and body.mode not in simulate.MODES:
         raise HTTPException(400, "Unknown failure type")

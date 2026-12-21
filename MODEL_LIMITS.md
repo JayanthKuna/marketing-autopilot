@@ -14,7 +14,7 @@ We read each provider's current documentation and counted our own calls, so the 
 | Tokens per minute (TPM) | 250K | 11.1K | about 4.4% |
 | Requests per day (RPD) | 500 | 46 | about 9.2% |
 
-- **Why not `gemini-helium`:** the dashboard lists it at 5 RPM, 250K TPM and 20 RPD, which is 3x tighter per minute and 25x tighter per day. Too easy to exhaust when several testers use the app together.
+- **Why not `gemini-helium`:** the dashboard lists it at 5 RPM, 250K TPM and 20 RPD, which is 3x tighter per minute and 25x tighter per day. Too easy to exhaust when several reviewers use the app together.
 - **How Google applies limits:** per Google Cloud project, not per API key, so a second key adds no capacity. Daily quotas reset at midnight Pacific time (13:30 IST in winter), not on a rolling 24 hours. Published free-tier caps are not guaranteed. On the free tier, prompts may be used to improve Google products, so we send only the made-up Millet Mama brand data from `data/`, never real customer details.
 - **Calls our code makes (counted from the code):**
 
@@ -27,9 +27,9 @@ We read each provider's current documentation and counted our own calls, so the 
 | Publish (final check by the worker) | 1 |
 
 One post that is generated, scheduled and published therefore uses about 4 calls, and up to about 8 with a rewrite. At 4 calls a post, 500 per day is roughly 125 posts a day; two channels per click is about 8 to 16 calls. The daily autopilot writes only the next 3 days, so it adds a handful.
-- **The real risk is per minute, not per day.** Generating for several channels starts the writing calls at the same moment, and a busy hour has already reached 10 of 15 requests a minute. Two testers pressing Generate together can pass 15 and get HTTP 429 `RESOURCE_EXHAUSTED`. Retrying a 429 only uses up more of the per-minute quota, so the app does not retry it (see below).
+- **The real risk is per minute, not per day.** Generating for several channels starts the writing calls at the same moment, and a busy hour has already reached 10 of 15 requests a minute. Two reviewers pressing Generate together can pass 15 and get HTTP 429 `RESOURCE_EXHAUSTED`. Retrying a 429 only uses up more of the per-minute quota, so the app does not retry it (see below).
 - **Rate-limit handling in the app:** on a 429 from Gemini the app stops at once, without retrying, and shows "The AI is busy right now... wait about a minute and try again". Other errors still retry after 2, 4 and 8 seconds.
-- **Advice for testers:** press Generate once and wait; if a 429 appears, wait about a minute. If the daily limit is hit, it resets at 13:30 IST. Daily use of the app stays far below 500.
+- **Advice for reviewers:** press Generate once and wait; if a 429 appears, wait about a minute. If the daily limit is hit, it resets at 13:30 IST. Daily use of the app stays far below 500.
 
 ## Other services
 | Service | Limit (source) | How we stay inside it |

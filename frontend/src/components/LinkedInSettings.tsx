@@ -30,7 +30,7 @@ export function LinkedInSettings() {
       <label className="mt-2 block text-xs">Who can see new LinkedIn posts
         <select value={s.visibility} onChange={(e) => api("/linkedin/visibility", { method: "PUT", body: { visibility: e.target.value } }).then(load).catch((x) => setErr(x.message))} className="mt-1 block w-full rounded border px-2 py-1.5 text-sm">
           <option value="CONNECTIONS">Only my connections (safer)</option>
-          <option value="PUBLIC">Anyone with the link (lets testers see it)</option>
+          <option value="PUBLIC">Anyone with the link (lets reviewers see it)</option>
         </select>
         <span className="text-stone-500">Applies to posts published from now on. Posts already published keep their setting.</span>
       </label>

@@ -20,10 +20,10 @@ Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supab
 - Founder connects once in Settings (OAuth). The token stays in the database, server-side. It lasts 60 days with no refresh for ordinary apps, so the app warns in the last 7 days. An expired or revoked token fails the post, alerts the founder and is not retried.
 - LinkedIn has no idempotency key: an unclear outcome goes to `needs_review`. Posts are never auto-approved, and are visible to connections only unless `LINKEDIN_VISIBILITY=PUBLIC`.
 - Likes and comments cannot be read with self-serve access, so only tracked link clicks are automatic (see "Why views, likes and comments are not automatic" below).
-- **Testers and visibility (decision, 21 Dec 2026):** with "connections only", a tester sees the post only if they are a first-degree connection, and the founder would have to accept each request by hand: a bad dependency for an evaluation. So visibility is now a switch in Settings (Connections only / Anyone with the link), stored in the database so no redeploy is needed. The env value `LINKEDIN_VISIBILITY` is only the default.
-  - *Recommended for the evaluation window:* switch to "Anyone with the link", publish the test posts, and switch back to "Connections only" afterwards. The Tester guide shows the profile link and says whether posts are public.
+- **Reviewers and visibility (decision, 21 Dec 2026):** with "connections only", a reviewer sees the post only if they are a first-degree connection, and the founder would have to accept each request by hand: a bad dependency for an evaluation. So visibility is now a switch in Settings (Connections only / Anyone with the link), stored in the database so no redeploy is needed. The env value `LINKEDIN_VISIBILITY` is only the default.
+  - *Recommended for the evaluation window:* switch to "Anyone with the link", publish the test posts, and switch back to "Connections only" afterwards. The Reviewer guide shows the profile link and says whether posts are public.
   - *Risk accepted:* posts on a real personal profile become public while the switch is on. The test posts say they are for a fictional brand, and the founder chooses when to turn it on. A dedicated test profile would be safer, but LinkedIn's terms require real identities, so we do not create a fake one.
-  - *Evidence even if a tester cannot open the post:* Activity shows the published LinkedIn post id, and the founder can add screenshots of the live post to this log.
+  - *Evidence even if a reviewer cannot open the post:* Activity shows the published LinkedIn post id, and the founder can add screenshots of the live post to this log.
   - *Connection requests:* the app cannot see or accept them (LinkedIn offers no API for that). LinkedIn emails the founder for each request; with the public switch there is no need to accept any.
 - **Instagram was skipped:** it needs a professional account, a Meta developer app with publish permission and a public JPEG for every post. We chose one extra channel, and LinkedIn serves the founder-brand goal.
 
@@ -51,9 +51,9 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - Changing a picture on an approved post sends it back to draft.
 
 ## Screens and testing aids
-- **Test audience:** at most 5 active addresses, enforced by the server; shown partly masked because testers share one login.
-- **Tester guide:** the Telegram invite link and QR (read from Telegram, or `TELEGRAM_CHANNEL_INVITE_URL`), so nobody is added by hand.
-- **Simulated failure:** testers cannot revoke our real tokens, so one click makes the next send fail with a server error (retried) or a revoked token (fails and alerts). It is labelled "Simulated" in the log and switches off after one use. It does not prove the platforms' real error replies, which the unit tests cover with faked responses.
+- **Test audience:** at most 5 active addresses, enforced by the server; shown partly masked because reviewers share one login.
+- **Reviewer guide:** the Telegram invite link and QR (read from Telegram, or `TELEGRAM_CHANNEL_INVITE_URL`), so nobody is added by hand.
+- **Simulated failure:** reviewers cannot revoke our real tokens, so one click makes the next send fail with a server error (retried) or a revoked token (fails and alerts). It is labelled "Simulated" in the log and switches off after one use. It does not prove the platforms' real error replies, which the unit tests cover with faked responses.
 - **Time picker:** scroll wheels in IST.
 
 ## Channel guidance per pillar
@@ -101,7 +101,7 @@ We researched each provider's free-tier limits and counted our own calls. The fu
 - Already there: "+" on each day opens the Studio for that date, and clicking a post opens its detail card.
 
 ## Failure simulator wording (21 Dec 2026)
-- The Tester guide panel is now titled "Failure simulator" with a **Simulation mode** badge, a dashed amber frame, and text that says the next post is made to *pretend* to fail (so it is not delivered), nothing real is broken, and it switches off after one use. The status line says "Simulation off. Posts are sent for real." when idle. We chose "simulation" over "sandbox" because nothing is isolated: it hits the real queue, so a sandbox label would overpromise.
+- The Reviewer guide panel is now titled "Failure simulator" with a **Simulation mode** badge, a dashed amber frame, and text that says the next post is made to *pretend* to fail (so it is not delivered), nothing real is broken, and it switches off after one use. The status line says "Simulation off. Posts are sent for real." when idle. We chose "simulation" over "sandbox" because nothing is isolated: it hits the real queue, so a sandbox label would overpromise.
 
 ## Known limits
 - We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.

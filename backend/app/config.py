@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     telegram_channel_id: str = ""
     telegram_founder_chat_id: str = ""
     telegram_channel_invite_url: str = ""   # optional; otherwise asked from Telegram
-    linkedin_profile_url: str = ""          # optional, shown on the tester page
+    linkedin_profile_url: str = ""          # optional, shown on the reviewer page
 
     linkedin_client_id: str = ""
     linkedin_client_secret: str = ""
@@ -39,8 +39,8 @@ class Settings(BaseSettings):
     test_subscriber_emails: str = ""
 
     public_backend_url: str = "http://localhost:8000"
-    shop_url: str = "https://themilletmama.com"
-    frontend_origin: str = "http://localhost:3000"
+    shop_url: str = "https://millet-mama-test.vercel.app/shop"
+    frontend_origin: str = "https://millet-mama-test.vercel.app"
     app_api_key: str = ""
     internal_tick_secret: str = ""
     tz_display: str = "Asia/Kolkata"

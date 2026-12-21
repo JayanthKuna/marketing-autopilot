@@ -1,4 +1,4 @@
-"""One-shot failure switch so testers can watch retry and alerts without breaking a real token.
+"""One-shot failure switch so reviewers can watch retry and alerts without breaking a real token.
 Kept as a row in `connections` to avoid another database script."""
 from __future__ import annotations
 

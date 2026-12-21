@@ -1,6 +1,6 @@
 # Demo storefront (`/shop`): decisions and changes
 
-A front-end-only preview shop for Millet Mama. Campaign links (Telegram, email) can point here so testers land somewhere that looks like a brand site. **Nothing can be bought.**
+A front-end-only preview shop for Millet Mama. Campaign links (Telegram, email) can point here so reviewers land somewhere that looks like a brand site. **Nothing can be bought.**
 
 ## What it is
 - Route: `/shop` (public, no login). It has **no link to the dashboard**: the URL goes out in posts, so it must not point anyone at the Autopilot.
