@@ -69,10 +69,51 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - **Why it was skipped:** Millet Mama is fictional, so it has no listings or real reviews to check against. A link alone would also prove little: not who wrote the review, and not that permission was given.
 - **A real version would need:** the platform's official review API (no scraping), a match between the quoted text and the review, and a stored record of the customer's written permission.
 
+## API limits and quotas (researched 21 Dec 2026)
+We read each provider's current documentation and counted our own calls, so the design works inside free tiers. Free-tier limits can change without notice; re-check before a real launch.
+
+### Gemini (text: writing, rewriting, brand review)
+- **Model:** set by `GEMINI_TEXT_MODEL` on the server. The AI Studio dashboard for our free-tier project (21 Dec 2026) showed `gemini-3.5-flash-lite`, without grounding or context caching.
+- **Quota against the 28-day peak on that dashboard:**
+
+| Limit | Cap | Peak so far | Used |
+|---|---|---|---|
+| Requests per minute (RPM) | 15 | 10 | about 67% |
+| Tokens per minute (TPM) | 250K | 11.1K | about 4.4% |
+| Requests per day (RPD) | 500 | 46 | about 9.2% |
+
+- **Why not `gemini-helium`:** the dashboard lists it at 5 RPM, 250K TPM and 20 RPD, which is 3x tighter per minute and 25x tighter per day. Too easy to exhaust when several testers use the app together.
+- **How Google applies limits:** per Google Cloud project, not per API key, so a second key adds no capacity. Daily quotas reset at midnight Pacific time (13:30 IST in winter), not on a rolling 24 hours. Published free-tier caps are not guaranteed. On the free tier, prompts may be used to improve Google products, so we send only the made-up Millet Mama brand data from `data/`, never real customer details.
+- **Calls our code makes (counted from the code):**
+
+| Action | Gemini calls |
+|---|---|
+| Generate one post (write + brand review) | 2 (4 if the first draft is rejected and rewritten once) |
+| Add an infographic | +2 (text + review) |
+| Fix, shorten or make cheekier | 2 |
+| Save edits, approve, schedule, retry | 1 each (brand review) |
+| Publish (final check by the worker) | 1 |
+
+One post that is generated, scheduled and published therefore uses about 4 calls, and up to about 8 with a rewrite. At 4 calls a post, 500 per day is roughly 125 posts a day; two channels per click is about 8 to 16 calls. The daily autopilot writes only the next 3 days, so it adds a handful.
+- **The real risk is per minute, not per day.** Generating for several channels starts the writing calls at the same moment, and a busy hour has already reached 10 of 15 requests a minute. Two testers pressing Generate together can pass 15 and get HTTP 429 `RESOURCE_EXHAUSTED`. On an error the app retries up to 3 times after 2, 4 and 8 seconds, and each retry counts against the limit.
+- **Advice for testers:** press Generate once and wait; if a 429 appears, wait about a minute. If the daily limit is hit, it resets at 13:30 IST. Daily use of the app stays far below 500.
+
+### Other services
+| Service | Limit (source) | How we stay inside it |
+|---|---|---|
+| Telegram Bot API | About 1 message per second to one chat; about 30 per second overall; bots can send files up to 50 MB (Bots FAQ). The FAQ gives no channel limit. | A few posts a day. Reactions are read every 5 minutes. 429 replies are retried after the wait Telegram asks for. |
+| Cloudflare Workers AI (AI photos) | 10,000 "neurons" free per day, reset 00:00 UTC. flux-1-schnell costs 4.8 neurons per 512x512 tile plus 9.6 per step (pricing page). | We use 4 steps, so about 58 neurons for a 1024x1024 picture (our estimate, assuming that size): roughly 170 pictures a day. The founder disabled the key to save credits for the seniors' testing. Infographics use no credits. |
+| Brevo email | The send API allows 1,000 requests per second and 3,600,000 per hour on every plan (API limits page). The free plan's daily sending cap could not be read from Brevo's pricing page; our earlier notes say 300 emails a day. | The test list holds at most 5 people. |
+| LinkedIn (Share on LinkedIn) | 150 requests per member per day and 100,000 per app per day, counted in UTC (LinkedIn docs, page last updated Dec 2023). Access tokens last 60 days. | A post with a picture takes about 3 requests. Posts are few. |
+| Supabase (free) | 500 MB database, 1 GB file storage, 50 MB per upload, 5 GB egress. A free project pauses after a week without activity (Supabase pricing). | The server touches the database every minute, so it does not pause. Uploads are capped at 3 MB. |
+| Render (free web service) | 750 instance hours a month; sleeps after 15 minutes without traffic; about a minute to wake; 512 MB memory (Render docs). | One service running all month uses about 730 hours, so a second free service in the same workspace would run out. cron-job.org calls every minute so it never sleeps. |
+| Vercel (Hobby) | Functions run up to 300 seconds; proxied requests time out after 120 seconds (Vercel limits page). The page gives no request-body size. | Browsers shrink pictures to 1600 px before upload, and the server refuses anything over 3 MB. |
+| cron-job.org | Every minute at the fastest; no stated cap on the number of jobs; a request that takes over 30 seconds times out (FAQ). | One job, once a minute. The tick endpoint answers well inside 30 seconds. |
+
 ## Known limits
 - We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
 - Telegram view counts are not available to bots (clicks are the proxy).
-- Gemini model names are env-configurable; the image model may be unavailable on free tiers.
+- Gemini model names are env-configurable. The free tier allows only 15 requests a minute on the model we tested, so two people generating at once can see a "busy" error; see "API limits and quotas".
 - Render's free tier sleeps; the cron ping is required for on-time publishing.
 - If both Telegram and Brevo are down, an alert cannot be delivered; it is still recorded and shown in the UI banner.
 - The regex layer is intentionally conservative (e.g. "digestion", "gluten free" are blocked) and may reject harmless wording.
