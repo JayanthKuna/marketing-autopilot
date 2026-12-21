@@ -1,0 +1,100 @@
+/* Storefront styles. Everything is scoped under .mm / .mm-* so it can't touch the dashboard. */
+.mm {
+  --mist: #e8ece0; --paper: #f7f8f1; --ink: #2b1520; --ink-soft: #5d4a54;
+  --ragi: #5a2a3a; --jowar: #efd9a0; --bajra: #4f6f61; --foxtail: #d8a31a; --chilli: #b8302a; --mixed: #bdb49d;
+  background: var(--mist); color: var(--ink); min-height: 100vh;
+  font-family: var(--font-mm-body), Georgia, serif; font-size: 1.0625rem; line-height: 1.6;
+}
+.mm :where(button) { font: inherit; color: inherit; cursor: pointer; } /* :where keeps specificity at zero so component colours win */
+.mm :is(a, button, summary):focus-visible, .mm dialog:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.mm h1, .mm h2, .mm h3, .mm .mm-pack, .mm .mm-btn, .mm .mm-tab, .mm .mm-demo { font-family: var(--font-mm-display), system-ui, sans-serif; }
+
+.mm [data-grain="ragi"] { --g: var(--ragi); --gt: #f6e3d5; }
+.mm [data-grain="jowar"] { --g: var(--jowar); --gt: #4a3510; }
+.mm [data-grain="bajra"] { --g: var(--bajra); --gt: #f1f5ee; }
+.mm [data-grain="foxtail"] { --g: var(--foxtail); --gt: var(--ink); }
+.mm [data-grain="mixed"] { --g: var(--mixed); --gt: var(--ink); }
+
+.mm-demo { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; padding: .5rem clamp(1rem, 4vw, 3rem); background: var(--ink); color: #eadfd6; font-size: .85rem; }
+.mm-demo-badge { background: var(--foxtail); color: var(--ink); font-weight: 700; padding: .15rem .65rem; border-radius: 999px; }
+
+.mm-head, .mm-hero, .mm-offers, .mm-filter, .mm-section, .mm-foot { padding-inline: clamp(1rem, 4vw, 3rem); max-width: 80rem; margin-inline: auto; }
+.mm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding-block: 1rem; }
+.mm-logo { height: 3.25rem; width: auto; }
+.mm-tabs { display: flex; gap: .4rem; margin-left: auto; }
+.mm-tab { border: 2px solid var(--ink); background: transparent; border-radius: 999px; padding: .3rem .95rem; font-weight: 600; font-size: .95rem; }
+.mm-tab span { opacity: .55; font-weight: 500; margin-left: .2rem; }
+.mm-tab[aria-pressed="true"] { background: var(--ink); color: var(--mist); }
+
+/* Hero: the one bold move. Four grain swatches, like paint chips, that also filter the shelf. */
+.mm-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem 3rem; align-items: end; padding-block: clamp(1.5rem, 5vw, 4rem); }
+.mm-hero h1 { font-size: clamp(2.75rem, 7.5vw, 6rem); line-height: .95; letter-spacing: -.035em; font-weight: 800; font-variation-settings: "wdth" 85; margin: 0; text-wrap: balance; }
+.mm-hero p { max-width: 34ch; margin: 1.25rem 0 0; font-size: 1.2rem; color: var(--ink-soft); }
+.mm-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+.mm-swatch { position: relative; overflow: hidden; text-align: left; border: 0; border-radius: 4px 4px 22px 4px; background: var(--g); color: var(--gt); min-height: 15rem; padding: .85rem; display: flex; flex-direction: column; justify-content: flex-end; transition: transform .2s; animation: mm-rise .7s both cubic-bezier(.2, .8, .2, 1); }
+.mm-swatch:nth-child(2) { animation-delay: .08s; margin-top: 1.2rem; } .mm-swatch:nth-child(3) { animation-delay: .16s; } .mm-swatch:nth-child(4) { animation-delay: .24s; margin-top: 1.2rem; }
+.mm-swatch strong { font-family: var(--font-mm-display), sans-serif; font-size: 1.35rem; line-height: 1.1; position: relative; }
+.mm-swatch em { font-size: .9rem; position: relative; } .mm-swatch span { font-size: .8rem; opacity: .8; position: relative; margin-top: .6rem; }
+.mm-swatch[aria-pressed="true"] { transform: translateY(-.5rem); box-shadow: 0 0 0 3px var(--mist), 0 0 0 6px var(--ink); }
+@keyframes mm-rise { from { opacity: 0; transform: translateY(1.5rem); } }
+
+.mm-seeds { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; opacity: .16; pointer-events: none; }
+
+.mm-offers { display: flex; flex-wrap: wrap; gap: .75rem; padding-bottom: 1rem; }
+.mm-offer { flex: 1 1 18rem; text-align: left; background: var(--chilli); color: #fff4ee; border: 0; border-radius: 4px 22px 4px 4px; padding: .8rem 1.1rem; display: flex; flex-direction: column; }
+.mm-offer b { font-family: var(--font-mm-display), sans-serif; font-size: 1.1rem; } .mm-offer span { font-size: .9rem; opacity: .9; }
+.mm-offer:hover { background: #9d2620; }
+.mm-filter { margin-block: .5rem; font-size: .95rem; } .mm-filter button { background: none; border: 0; text-decoration: underline; padding: 0; }
+
+.mm-section { padding-block: clamp(2rem, 5vw, 3.5rem); }
+.mm-section h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); letter-spacing: -.025em; line-height: 1; margin: 0 0 1.5rem; font-weight: 800; }
+.mm-sub { margin: -1rem 0 1.5rem; color: var(--ink-soft); }
+.mm-empty { background: var(--paper); border: 2px dashed var(--ink-soft); border-radius: 4px; padding: 1.25rem; max-width: 46rem; color: var(--ink-soft); }
+
+.mm-grid, .mm-rgrid, .mm-rstrip { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+.mm-grid { grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); }
+.mm-card { background: var(--paper); border-radius: 4px 4px 26px 4px; overflow: hidden; display: flex; flex-direction: column; }
+.mm-pack { position: relative; overflow: hidden; min-height: 12rem; background: var(--g); color: var(--gt); padding: 1rem; display: flex; flex-direction: column; justify-content: flex-end; }
+.mm-pack-grain { align-self: flex-start; margin-bottom: auto; position: relative; font-size: .85rem; font-weight: 600; border: 1.5px solid currentColor; border-radius: 999px; padding: 0 .6rem; }
+.mm-pack-title { position: relative; font-size: 1.45rem; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; font-variation-settings: "wdth" 88; }
+.mm-pack-small { position: relative; font-size: .85rem; opacity: .85; margin-top: .3rem; }
+.mm-card-body { padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .7rem; flex: 1; }
+.mm-price { display: flex; align-items: baseline; gap: .6rem; } .mm-price b { font-family: var(--font-mm-display), sans-serif; font-size: 1.6rem; } .mm-price span { color: var(--ink-soft); }
+.mm-facts { display: flex; flex-wrap: wrap; gap: .35rem; flex: 1; align-content: flex-start; }
+.mm-facts span { font-size: .85rem; background: var(--mist); border-radius: 999px; padding: .05rem .7rem; }
+.mm-btn { align-self: flex-start; border: 2px solid var(--ink); background: var(--ink); color: var(--mist); border-radius: 999px; padding: .4rem 1.2rem; font-weight: 600; font-size: .95rem; }
+.mm-btn:hover:not(:disabled) { background: var(--ragi); border-color: var(--ragi); }
+.mm-btn:disabled { background: transparent; color: var(--ink-soft); border-style: dashed; cursor: not-allowed; }
+
+.mm-rgrid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.mm-recipe { position: relative; overflow: hidden; width: 100%; height: 100%; text-align: left; border: 0; background: var(--g); color: var(--gt); border-radius: 22px 4px 4px 4px; padding: 1.2rem; display: flex; flex-direction: column; gap: .5rem; }
+.mm-recipe h3 { margin: 0; font-size: 1.5rem; line-height: 1.05; letter-spacing: -.02em; position: relative; }
+.mm-recipe p { margin: 0; position: relative; flex: 1; } .mm-recipe-meta { font-size: .85rem; opacity: .85; position: relative; }
+.mm-recipe:hover { filter: brightness(1.07); }
+
+.mm-rstrip { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.mm-rstrip li { background: var(--paper); padding: 1.2rem; border-radius: 4px 22px 4px 4px; }
+.mm-stars { color: var(--foxtail); letter-spacing: .1em; } .mm-rstrip blockquote { margin: .4rem 0; font-style: italic; } .mm-rstrip cite { font-size: .9rem; color: var(--ink-soft); }
+
+.mm-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding-block: 2rem; border-top: 2px solid var(--ink); font-size: .9rem; color: var(--ink-soft); }
+
+.mm-dialog { border: 0; padding: 0; border-radius: 4px 4px 28px 4px; width: min(30rem, calc(100vw - 2rem)); max-height: 90vh; background: var(--paper); color: var(--ink); font: inherit; margin: auto; }
+.mm-dialog::backdrop { background: rgb(43 21 32 / .6); }
+.mm-dialog[open] { animation: mm-pop .22s cubic-bezier(.2, .8, .2, 1); }
+@keyframes mm-pop { from { opacity: 0; transform: translateY(1rem) scale(.98); } }
+.mm-dlg-inner { padding: 0 0 1.4rem; display: flex; flex-direction: column; gap: .8rem; }
+.mm-dlg-inner > :not(.mm-pack):not(.mm-x) { margin-inline: 1.4rem; }
+.mm-dlg-inner > h3:first-of-type:not(:nth-child(3)) { margin-top: 3.2rem; }
+.mm-dlg-inner h3 { font-size: 1.8rem; line-height: 1.05; margin-block: .6rem 0; letter-spacing: -.02em; }
+.mm-dlg-price { margin-block: 0; font-weight: 600; color: var(--ink-soft); } .mm-note { background: var(--foxtail); padding: .3rem .8rem; border-radius: 4px; margin-block: 0; }
+.mm-list, .mm-steps { margin-block: 0; padding-left: 1.2rem; margin-inline: 1.4rem; } .mm-list li, .mm-steps li { margin-bottom: .3rem; }
+.mm-x { position: absolute; top: .7rem; right: .7rem; z-index: 2; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: .1rem .8rem; font-size: .85rem; }
+.mm-link { align-self: flex-start; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+
+@media (max-width: 52rem) {
+  .mm-hero { grid-template-columns: 1fr; }
+  .mm-tabs { margin-left: 0; width: 100%; }
+  .mm-swatch { min-height: 10rem; } .mm-swatch:nth-child(2n) { margin-top: .6rem; }
+}
+@media (max-width: 30rem) { .mm-swatches { grid-template-columns: repeat(2, 1fr); } .mm-swatch:nth-child(n) { margin-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .mm *, .mm-dialog { animation: none !important; transition: none !important; } }
