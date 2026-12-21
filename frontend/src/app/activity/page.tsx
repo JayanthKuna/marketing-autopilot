@@ -30,6 +30,7 @@ export default function Activity() {
     setBusy(""); load();
   }
   const loading = (tab === "log" ? !data : !ins) && !err;
+  const unseen = data?.alerts.filter((a) => !a.acknowledged).length ?? 0;
 
   return (
     <div className="space-y-4">
@@ -70,12 +71,14 @@ export default function Activity() {
               </div>
             ))}
           </div>
-          <div className="rounded-xl border border-stone-200 bg-white p-3">
-            <div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-semibold">Alerts sent to you</h3>
-              <button className="text-xs text-stone-500 underline" onClick={() => api("/alerts/ack", { method: "POST", body: {} }).then(load).catch((e) => setErr(e.message))}>mark all seen</button></div>
+          <div className="card !p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Alerts sent to you</h3>
+              <button className="btn-secondary !min-h-8 !px-3 !py-1 !text-xs" disabled={!unseen || busy === "alerts"}
+                onClick={async () => { setBusy("alerts"); try { await api("/alerts/ack", { method: "POST", body: {} }); load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); } }}>
+                {busy === "alerts" ? "Marking…" : unseen ? `Mark all ${unseen} as seen` : "All seen"}</button></div>
             {data.alerts.length === 0 && <p className="text-xs text-stone-500">No alerts.</p>}
             <ul className="space-y-1 text-sm">
-              {data.alerts.map((a) => <li key={a.id}>{a.ok ? "📨" : "⚠"} <b>{a.kind.replace("_", " ")}</b> via {a.sent_via} ({fmtDateTime(a.ts)}): {a.message}</li>)}
+              {data.alerts.map((a) => <li key={a.id} className={a.acknowledged ? "text-stone-400" : ""}>{a.ok ? "📨" : "⚠"} <b>{a.kind.replace("_", " ")}</b> via {a.sent_via} ({fmtDateTime(a.ts)}): {a.message}{a.acknowledged && " (seen)"}</li>)}
             </ul>
           </div>
         </>
