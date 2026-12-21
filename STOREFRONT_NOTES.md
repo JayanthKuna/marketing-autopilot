@@ -41,5 +41,8 @@ Untouched: backend, API routes, Supabase.
 ## Fixes after first review
 - Button and recipe-card text was dark-on-dark because the shop's base `button` colour rule outranked component colours. It now uses `:where()` so component colours win.
 - Pack titles no longer clip: pack art has a minimum height instead of a fixed ratio.
-- Duplicate "Sweetened with …" chip removed.
+- Duplicate "Sweetened with ï¿½" chip removed.
 - Removed the back link to the dashboard.
+
+## Data is now a bundled snapshot
+The shop no longer reads `data/` or `backend/` at runtime. `frontend/src/data/shop-snapshot.json` holds a copy of products, recipes and pillars, so it works on Vercel with Root Directory `frontend`. To refresh after editing the CSVs, regenerate that JSON (each CSV's rows as objects keyed by header). Reviews: add objects with `reviewer`, `rating`, `text` and `permission: "yes"` under `reviews`; only rows with permission yes show.
