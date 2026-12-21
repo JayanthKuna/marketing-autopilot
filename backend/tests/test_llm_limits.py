@@ -1,4 +1,4 @@
-"""A Gemini rate-limit error must stop at once with a friendly message, not retry."""
+"""A Gemini rate-limit error must not be retried on the same model; an overloaded model falls back to the older one."""
 import pytest
 
 from app.services import llm
@@ -30,4 +30,27 @@ def test_rate_limit_fails_fast(monkeypatch):
     with pytest.raises(RuntimeError) as e:
         llm.generate_json("hi")
     assert "wait about a minute" in str(e.value)
-    assert len(calls) == 1
+    assert len(calls) == 2  # one try on the main model, one on the fallback, no waiting
+
+
+def test_overloaded_model_falls_back(monkeypatch):
+    used = []
+
+    class Resp:
+        text = '{"ok": true}'
+
+    class Models:
+        def generate_content(self, model, **kw):
+            used.append(model)
+            if model == llm.get_settings().gemini_text_model:
+                raise Exception("503 UNAVAILABLE")
+            return Resp()
+
+    class Client:
+        models = Models()
+
+    monkeypatch.setattr(llm, "_client", lambda: Client())
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    assert llm.generate_json("hi") == {"ok": True}
+    assert used[-1] == llm.get_settings().gemini_fallback_model
+    assert used[0] != used[-1]

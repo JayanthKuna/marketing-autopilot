@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = ""
     gemini_text_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_model: str = "gemini-2.5-flash-lite"   # used when the main model is overloaded or limited
 
     cloudflare_account_id: str = ""
     cloudflare_api_token: str = ""
