@@ -18,7 +18,7 @@ Plans, writes, approves and publishes marketing content (Telegram channel, email
 - Brevo webhook: `{backend}/webhooks/brevo?token=<BREVO_WEBHOOK_TOKEN>` for delivered/opened/clicked/bounced (the token is your own random string).
 
 ## Documents
-- [BUILD_LOG.md](BUILD_LOG.md): tech stack, design decisions, known limits and status. Start here.
+- [BUILD_LOG.md](BUILD_LOG.md): tech stack, design decisions, known limits, status, failure scenarios and proof screenshots (Telegram, email, LinkedIn, alerts, shop). Start here.
 - [MODEL_LIMITS.md](MODEL_LIMITS.md): free-tier limits and our call counts per provider.
 - [STOREFRONT_NOTES.md](STOREFRONT_NOTES.md): the demo shop at `/shop` and why it exists.
 - [brief.md](brief.md): the original assignment.

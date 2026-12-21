@@ -127,5 +127,29 @@ We researched each provider's free-tier limits and counted our own calls. The fu
 - If both Telegram and Brevo are down, an alert cannot be delivered; it is still recorded and shown in the UI banner.
 - The regex layer is intentionally conservative (e.g. "digestion", "gluten free" are blocked) and may reject harmless wording.
 
+## Proof (screenshots from the live test accounts, 21 Dec 2026)
+| What | Screenshot |
+|---|---|
+| **Email** (Brevo): the newsletter with the logo, AI picture, shop link and unsubscribe link | ![Email newsletter](docs/proof/email-newsletter.png) |
+| **Telegram** channel post with AI picture, shop link, hashtags and a reaction | ![Telegram post](docs/proof/telegram-post.png) |
+| **LinkedIn** post on the founder profile (connections only), published through the API, with the demo footer and a like and comment | ![LinkedIn post](docs/proof/linkedin-post.png) |
+| **Failure alert by email:** the founder is told when a post fails (simulated revoked token, one for LinkedIn and one for Telegram) | ![Failure alert email](docs/proof/failure-alert-email.png) |
+| **Demo shop** that every post links to (`/shop`), marked "Ordering Disabled" | ![Demo shop](docs/proof/demo-shop.png) |
+
+Notes: the shop link in each post is the official shop address plus a click-tracking code (decision 8). The failure alerts come from the failure simulator, so they prove the alert path, not a real platform outage (see "Failure scenarios" below). The LinkedIn post on the profile shows "connections only"; a reviewer who is not a connection needs the public switch (see LinkedIn).
+
+## Failure scenarios (from the brief's "How we'll test it")
+The brief asks: schedule a post 10 minutes ahead, close the browser, and check it publishes; then check what happens when publishing fails (expired or revoked token, platform error): does anyone find out, does it retry, does it post twice?
+
+| Scenario | How the app handles it | Unit test | Run live and recorded |
+|---|---|---|---|
+| Scheduled post publishes with the browser closed | Worker ticks in the backend and from cron-job.org | yes | **yes, tested live** |
+| Revoked or expired token | Permanent failure: no retry, alert by Telegram DM and email, red banner, Retry button | yes | **simulated only** (alert email above) |
+| Platform error (5xx or rate limit) | Transient: retries at 1, 5 and 15 minutes, then fails and alerts | yes | **simulated only**; the simulator's "server error" mode, result to confirm |
+| No double posting (two workers at once) | `FOR UPDATE SKIP LOCKED` claim; Brevo idempotency key; unclear outcomes go to `needs_review` | yes | **yes, tested live** (one earlier "double email" turned out to be two of the founder's own addresses) |
+| Post overdue by more than 2 hours | Marked `missed`, not posted late | yes | **yes, tested live** |
+
+"Simulated" means the failure simulator made the next send fail on purpose. It does not prove the platforms' real error replies, which the unit tests cover with faked responses.
+
 ## Status
-Code complete and unit-tested (92 backend tests: guardrails, worker idempotency/retry, error classification, LinkedIn, images, metrics, planning, reviewer; frontend lint and build pass). **Checked live:** Telegram publishing and email through Brevo work end to end (including a test with several subscribers). **Not yet confirmed live:** LinkedIn publishing and the Cloudflare image service, which need their credentials set on the host. The failure scenarios are covered by unit tests with faked replies; running them against the real services and recording the results here is still to do.
+Code complete and unit-tested (92 backend tests: guardrails, worker idempotency/retry, error classification, LinkedIn, images, metrics, planning, reviewer; frontend lint and build pass). **Checked live:** Telegram, email through Brevo (several subscribers) and LinkedIn (posting to the founder profile, visible to connections) all publish end to end, and Cloudflare AI photos generate and attach. See "Proof" above. The simulated failure alerts were received by email and Telegram. Scheduled publishing with the browser closed, no double posting and the overdue-to-missed rule were also tested live (see "Failure scenarios"). The two failure modes are simulated only.
