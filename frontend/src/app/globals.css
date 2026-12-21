@@ -1,11 +1,51 @@
 @import "tailwindcss";
 
-body { background: #faf7f2; color: #2b2622; }
+/* Design tokens for the Autopilot dashboard. The public /shop has its own theme (shop.css). */
+@theme {
+  --color-brand: #5a2a3a;        /* ragi plum: primary actions, active nav */
+  --color-brand-hover: #461f2d;
+  --color-brand-soft: #f3e9ec;
+  --color-ground: #f6f5f1;       /* page */
+  --color-surface: #ffffff;      /* cards */
+  --color-ink: #231a1e;
+  --color-muted: #6b5f64;
+  --color-line: #e3dfda;
+}
+
+body { background: var(--color-ground); color: var(--color-ink); overflow-x: hidden; }
+h1 { font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.0625rem; line-height: 1.3; font-weight: 600; }
+
 /* Tailwind 4 borders default to the text colour, which looks harsh; soften them. */
 @layer base {
-  *, ::before, ::after { border-color: var(--color-stone-200); }
-  input, select, textarea { border-color: var(--color-stone-300); }
+  *, ::before, ::after { border-color: var(--color-line); }
+  input, select, textarea { border-color: #cfc9c3; background: #fff; }
+  :where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 }
-.btn-primary { @apply rounded-lg bg-amber-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-40; }
-.btn-secondary { @apply rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40; }
-.chip { @apply rounded-full border border-stone-300 bg-white px-2.5 py-0.5 text-xs text-stone-700 hover:bg-stone-100; }
+
+/* Buttons: clear hover, a visibly "off" disabled state, and a label that stays on one line. */
+.btn-primary, .btn-secondary { @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors; }
+.btn-primary { @apply bg-brand text-white hover:bg-brand-hover; }
+.btn-secondary { @apply border border-stone-300 bg-white text-stone-800 hover:bg-stone-50; }
+.btn-primary:disabled { @apply cursor-not-allowed bg-stone-300 text-stone-500 hover:bg-stone-300; }
+.btn-secondary:disabled { @apply cursor-not-allowed border-dashed border-stone-300 bg-stone-100 text-stone-400 hover:bg-stone-100; }
+.chip { @apply inline-flex min-h-8 items-center rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100; }
+.chip:disabled { @apply cursor-not-allowed border-dashed bg-stone-100 text-stone-400 hover:bg-stone-100; }
+
+/* Surfaces and messages */
+.card { @apply rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_0_rgba(35,26,30,0.04)]; }
+.alert { @apply rounded-lg border p-3 text-sm; }
+.alert-error { @apply border-red-300 bg-red-50 text-red-900; }
+.alert-warn { @apply border-amber-300 bg-amber-50 text-amber-900; }
+.alert-info { @apply border-sky-200 bg-sky-50 text-sky-900; }
+.alert-ok { @apply border-emerald-300 bg-emerald-50 text-emerald-900; }
+.hint { @apply text-sm text-stone-500; }
+
+/* Progress: a spinner beside the words, and a placeholder block while data loads. */
+.spinner { @apply inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px]; }
+.skeleton { @apply animate-pulse rounded-lg bg-stone-200/70; }
+@media (prefers-reduced-motion: reduce) { .spinner, .skeleton { animation: none; } }
+
+/* Post and channel states, one set used everywhere. */
+.badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+.badge::before { content: ""; @apply h-1.5 w-1.5 rounded-full bg-current; }

@@ -10,7 +10,7 @@ export function Chrome({ children }: { children: React.ReactNode }) {
     <>
       <Nav />
       <Banner />
-      <main className="mx-auto max-w-6xl p-6">{children}</main>
+      <main className="mx-auto max-w-6xl p-4 sm:p-6">{children}</main>
     </>
   );
 }

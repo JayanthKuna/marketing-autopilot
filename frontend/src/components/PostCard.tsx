@@ -30,8 +30,8 @@ export function PostCard({ post, onClose, onEdit, onChanged }: { post: Post; onC
         <PostPreview {...post} />
         {post.status === "published" && <MetricsForm postId={post.id} />}
         {post.last_error && <p className="rounded bg-red-50 p-2 text-red-800">{post.last_error}</p>}
-        {post.guardrail_report?.ok === false && <p className="rounded bg-red-50 p-2 text-red-800">Held by brand rules. Open Edit to fix it.</p>}
-        {err && <p className="text-red-700">{err}</p>}
+        {post.guardrail_report?.ok === false && <p className="alert alert-error">Held by brand rules. Open Edit to fix it.</p>}
+        {err && <p role="alert" className="alert alert-error">{err}</p>}
         <div className="flex flex-wrap gap-2 border-t pt-3">
           {post.status === "draft" && <button className="btn-primary" disabled={busy || post.guardrail_report?.ok === false} onClick={() => act(() => api(`/posts/${post.id}/approve`, { method: "POST", body: {} }))}>Approve</button>}
           <button className="btn-secondary" onClick={onEdit}>{locked ? "Details" : "Edit"}</button>

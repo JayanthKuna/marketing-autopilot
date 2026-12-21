@@ -2,7 +2,7 @@
 .mm {
   --mist: #e8ece0; --paper: #f7f8f1; --ink: #2b1520; --ink-soft: #5d4a54;
   --ragi: #5a2a3a; --jowar: #efd9a0; --bajra: #4f6f61; --foxtail: #d8a31a; --chilli: #b8302a; --mixed: #bdb49d;
-  background: var(--mist); color: var(--ink); min-height: 100vh;
+  background: var(--mist); color: var(--ink); min-height: 100vh; overflow-x: clip;
   font-family: var(--font-mm-body), Georgia, serif; font-size: 1.0625rem; line-height: 1.6;
 }
 .mm :where(button) { font: inherit; color: inherit; cursor: pointer; } /* :where keeps specificity at zero so component colours win */

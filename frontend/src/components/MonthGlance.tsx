@@ -32,7 +32,7 @@ export function MonthGlance({ month, refresh }: { month: string; refresh: number
               <div key={c.channel}>
                 <div className="flex justify-between gap-2"><span>{CHANNELS[c.channel].label}</span><span className="text-xs text-stone-500">{c.published} published · {c.planned} planned · goal {c.target}</span></div>
                 <div className="flex h-2 gap-0.5 overflow-hidden rounded bg-stone-100" title={`${c.published} published, ${c.planned} planned, ${c.suggested} suggested`}>
-                  <div className="bg-amber-700" style={{ width: `${Math.min(100, (c.published / (c.target || 1)) * 100)}%` }} />
+                  <div className="bg-brand" style={{ width: `${Math.min(100, (c.published / (c.target || 1)) * 100)}%` }} />
                   <div className="bg-amber-300" style={{ width: `${Math.min(100, (c.planned / (c.target || 1)) * 100)}%` }} />
                 </div>
               </div>

@@ -11,7 +11,7 @@ export function MetricsForm({ postId }: { postId: string }) {
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   useEffect(() => { api<Data>(`/posts/${postId}/metrics`).then(setData).catch((e) => setNote(e.message)); }, [postId]);
-  if (!data) return <p className="text-xs text-stone-500">{note || "Loading numbers…"}</p>;
+  if (!data) return note ? <p role="alert" className="alert alert-error text-xs">{note}</p> : <div className="skeleton h-12" role="status" aria-label="Loading numbers" />;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();

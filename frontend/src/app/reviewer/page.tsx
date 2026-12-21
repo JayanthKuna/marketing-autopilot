@@ -14,14 +14,24 @@ export default function Reviewer() {
   const arm = (mode: string | null) => api("/reviewer/simulate", { body: { mode } }).then(load).catch((e) => setErr(e.message));
 
   const isPublic = info?.linkedin_visibility === "PUBLIC";
-  const card = "space-y-2 rounded-xl border border-stone-200 bg-white p-4";
+  const card = "card space-y-2";
+  const status: [string, string, string][] = [
+    ["Email", "Ready: sends to your seed list", "bg-emerald-100 text-emerald-800"],
+    ["Telegram", !info ? "Checking…" : info.telegram_url ? "Ready: channel link set" : "Not set up: no channel link", !info ? "bg-stone-200 text-stone-700" : info.telegram_url ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"],
+    ["LinkedIn", !info ? "Checking…" : isPublic ? "Ready: posts are public" : "Connections only: posts are hidden from you", !info ? "bg-stone-200 text-stone-700" : isPublic ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"],
+  ];
   return (
     <div className="max-w-2xl space-y-4 text-sm">
       <div>
-        <h1 className="text-xl font-bold">Reviewer guide</h1>
+        <h1>Reviewer guide</h1>
         <p className="text-stone-600">Millet Mama Autopilot plans, writes and publishes posts to Telegram, LinkedIn and email. Follow these four steps to try it end to end.</p>
       </div>
-      {err && <p role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-red-800">{err}</p>}
+      {err && <p role="alert" className="alert alert-error">{err}</p>}
+      <ul className="grid gap-2 sm:grid-cols-3" aria-label="Channel status">
+        {status.map(([name, text, cls]) => (
+          <li key={name} className="card !p-3"><div className="font-semibold">{name}</div><span className={`badge mt-1 ${cls}`}>{text}</span></li>
+        ))}
+      </ul>
 
       <section className={card}>
         <h2 className="font-semibold">1. Open the channels so you can see the posts</h2>
@@ -51,7 +61,7 @@ export default function Reviewer() {
       <section className={card}>
         <h2 className="font-semibold">2. Create, approve and publish a post</h2>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Add your email in the <Link className="underline" href="/audience">Email seed list</Link> (10 places).</li>
+          <li>Add your email in the <Link className="underline" href="/audience">Email seed list</Link> (10 emails).</li>
           <li>In the <Link className="underline" href="/studio">Studio</Link>, add your own topic and generate for two or three channels. Press Generate once and wait; it can take up to a minute.</li>
           <li>Edit the text if you like. Each post allows 2 AI rewrites; after that, edit by hand.</li>
           <li>Approve and schedule for about 10 minutes later. You can close the browser; the server publishes on time.</li>
@@ -74,7 +84,7 @@ export default function Reviewer() {
       <section className="space-y-2 rounded-xl border border-dashed border-amber-400 bg-amber-50/40 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">4. Failure simulator</h2>
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Simulation mode</span>
+          <span className="badge bg-amber-100 text-amber-900">Simulation mode</span>
         </div>
         <p className="text-stone-600">See retries and alerts safely. The next post that is sent, on any channel, pretends to fail instead of reaching the platform, so that post is not delivered. No tokens or accounts are touched, and it switches off after one use.</p>
         <div className="flex flex-wrap gap-2">

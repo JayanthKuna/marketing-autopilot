@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
 import type { Channel } from "@/types";
@@ -22,8 +22,10 @@ export function Insights({ data }: { data: InsightData }) {
   const t = data.totals;
   const [live, setLive] = useState<MemberInfo | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [wait, setWait] = useState(0); // seconds left before the next manual refresh
+  useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
   const info = live ?? data.members ?? null;
-  const refresh = async () => { setRefreshing(true); try { setLive(await api<MemberInfo>("/telegram/members/refresh", { method: "POST", body: {} })); } finally { setRefreshing(false); } };
+  const refresh = async () => { setRefreshing(true); try { setLive(await api<MemberInfo>("/telegram/members/refresh", { method: "POST", body: {} })); } finally { setRefreshing(false); setWait(30); } };
   const members = info?.value != null ? { ts: info.last_member_sync_at ?? "", value: info.value } : data.subscribers.at(-1);
   // compare with the newest reading that is at least a week older, else the first one
   const weekAgo = members && ([...data.subscribers].reverse().find((s) => +new Date(members.ts) - +new Date(s.ts) >= 7 * 86400000) ?? data.subscribers[0]);
@@ -31,14 +33,14 @@ export function Insights({ data }: { data: InsightData }) {
 
   return (
     <div className="space-y-4">
-      <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">{data.takeaway}</p>
+      <p className="alert alert-warn font-medium">{data.takeaway}</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Published" value={data.counts.published ?? 0} note={`${data.counts.scheduled ?? 0} scheduled`} />
         <div className="rounded-xl border bg-white p-3">
           <div className="text-xs text-stone-500">Telegram members</div>
           <div className="text-2xl font-bold">{members?.value ?? "–"}</div>
           <div className="text-xs text-stone-500">{!members ? "No reading yet" : `${change === null ? "First reading" : `${change >= 0 ? "+" : ""}${change} since ${shortDay(weekAgo!.ts)}`} · updated ${info?.last_member_sync_at ? new Date(info.last_member_sync_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : shortDay(members.ts)} IST`}</div>
-          <button className="btn-secondary mt-2 !px-2 !py-1 !text-xs" disabled={refreshing} onClick={refresh}>{refreshing ? "Refreshing…" : "Refresh metrics"}</button>
+          <button className="btn-secondary mt-2 !px-2 !py-1 !text-xs" disabled={refreshing || wait > 0} onClick={refresh}>{refreshing ? <><span className="spinner" aria-hidden="true" />Refreshing metrics…</> : wait > 0 ? `Refresh again in ${wait}s` : "Refresh metrics"}</button>
           {live?.cached && !live.error && <div className="mt-1 text-xs text-stone-500">Already up to date (checked under a minute ago).</div>}
           {live?.error && <div role="alert" className="mt-1 text-xs text-red-700">Telegram did not answer; showing the last saved number.</div>}
           <div className="mt-1 text-[11px] leading-tight text-stone-400">Total from Telegram&apos;s member count: includes admins and the bot.</div>
@@ -72,7 +74,7 @@ export function Insights({ data }: { data: InsightData }) {
         {data.pillar_mix.map((m) => (
           <div key={m.pillar} className="mb-2 text-sm">
             <div className="flex justify-between gap-2"><span>{m.pillar}</span><span className="text-xs text-stone-500">{m.count} post{m.count === 1 ? "" : "s"} · {Math.round(m.actual * 100)}% (goal {Math.round(m.target * 100)}%)</span></div>
-            <div className="relative h-2 rounded bg-stone-100"><div className="h-2 rounded bg-amber-700" style={{ width: `${m.actual * 100}%` }} />
+            <div className="relative h-2 rounded bg-stone-100"><div className="h-2 rounded bg-brand" style={{ width: `${m.actual * 100}%` }} />
               <div className="absolute -top-0.5 h-3 w-0.5 bg-stone-800" style={{ left: `${m.target * 100}%` }} title="goal" /></div>
           </div>
         ))}
@@ -92,7 +94,7 @@ function Ranking({ title, groups, label }: { title: string; groups: Group[]; lab
       {groups.map((g) => (
         <div key={g.name} className="mb-2">
           <div className="flex justify-between gap-2"><span>{label(g.name)}</span><span className="text-xs text-stone-500">average score {g.average} · {g.posts} post{g.posts === 1 ? "" : "s"}</span></div>
-          <div className="h-2 rounded bg-stone-100"><div className="h-2 rounded bg-amber-700" style={{ width: `${(g.average / max) * 100}%` }} /></div>
+          <div className="h-2 rounded bg-stone-100"><div className="h-2 rounded bg-brand" style={{ width: `${(g.average / max) * 100}%` }} /></div>
           {g.best && <p className="truncate text-xs text-stone-500">Best: {g.best.subject ?? g.best.body}</p>}
         </div>
       ))}

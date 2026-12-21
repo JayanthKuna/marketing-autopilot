@@ -45,11 +45,11 @@ export function ImagePanel({ post, locked, onChange }: { post: Post; locked: boo
           <button className="chip" disabled={!!busy} onClick={() => make("photo")}>AI photo</button>
           <button className="chip" disabled={!!busy} onClick={() => make("infographic")}>Infographic</button>
           {picture && <button className="chip" disabled={!!busy} onClick={() => run("Removing…", () => api<Post>(`/posts/${post.id}/image`, { method: "DELETE" }))}>Remove</button>}
-          {busy && <span className="text-xs text-stone-500">{busy}</span>}
+          {busy && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-stone-600"><span className="spinner" aria-hidden="true" />{busy.replace("Making a photo…", "Generating image…").replace("Drawing the infographic…", "Generating image…")}</span>}
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
       )}
-      {err && <p className="text-xs text-red-700">{err}</p>}
+      {err && <p role="alert" className="alert alert-error text-xs">{err}</p>}
       {source && <ImageEditor source={source} saving={!!busy} error={err} onClose={() => setSource(null)}
         onSave={(data, caption) => run("Saving…", () => api<Post>(`/posts/${post.id}/image`, { body: { data, caption, consent: true } }))} />}
     </div>

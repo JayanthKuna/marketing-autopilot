@@ -67,7 +67,7 @@ export function ImageEditor({ source, saving, error, onClose, onSave }: Props) {
         <div className="flex items-center justify-between"><h3 className="font-semibold">Edit picture</h3><button aria-label="Close" onClick={onClose}>✕</button></div>
         <canvas ref={canvas} className="mx-auto max-h-[45vh] max-w-full rounded border" />
         <div className="flex flex-wrap gap-2">
-          {SHAPES.map(([label, r]) => <button key={label} className={shape === r ? "chip !border-amber-700 !bg-amber-100" : "chip"} onClick={() => setShape(r)}>{label}</button>)}
+          {SHAPES.map(([label, r]) => <button key={label} className={shape === r ? "chip !border-brand !bg-brand-soft" : "chip"} onClick={() => setShape(r)}>{label}</button>)}
           <button className="chip" onClick={() => setTurns((turns + 1) % 4)}>Rotate</button>
         </div>
         {shape !== 0 && slider("Crop position", offset, setOffset, 0, 100)}

@@ -23,6 +23,7 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
   const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [doing, setDoing] = useState(""); // what the current action is, shown beside the buttons
   const [err, setErr] = useState<string | null>(null);
 
   const locked = LOCKED.includes(post.status);
@@ -42,8 +43,8 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
 
   const flags = dirty ? live ?? [] : post.guardrail_report?.hard ?? [];
 
-  async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
-    setBusy(true); setErr(null);
+  async function run<T>(fn: () => Promise<T>, label = "Working…"): Promise<T | undefined> {
+    setBusy(true); setErr(null); setDoing(label);
     try { return await fn(); }
     catch (e) {
       if (e instanceof ApiError && e.status === 422) {
@@ -51,7 +52,7 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
         const fresh = await api<Post>(`/posts/${post.id}`).catch(() => null);
         if (fresh) setPost(fresh);
       } else setErr((e as Error).message);
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setDoing(""); }
   }
   const update = (p: Post) => { setPost(p); onChange?.(p); };
   const persist = async () => {
@@ -59,7 +60,7 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
     update(saved);
     return saved;
   };
-  const save = () => run(persist);
+  const save = () => run(persist, "Saving edits…");
   // Approve / schedule / publish: hold back anything that breaks the rules, saving unsaved edits first.
   const release = (path: string, payload?: unknown) => {
     if (flags.length) return setPopup(flags);
@@ -69,11 +70,12 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
         if (!saved.guardrail_report?.ok) return setPopup(saved.guardrail_report?.hard ?? []);
       }
       update(await api<Post>(`/posts/${post.id}/${path}`, { method: "POST", body: payload ?? {} }));
-    });
+    }, path === "schedule" ? "Checking guardrails, then scheduling…" : path === "publish-now" ? "Checking guardrails, then publishing…" : "Checking guardrails, then approving…");
   };
   // Each post gets 2 AI rewrites (protects the shared Gemini quota). Counted in this browser, so it survives a reload.
   const [used, setUsed] = useState(0);
   const key = `mm-rewrites-${post.id}`;
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setUsed(Number(localStorage.getItem(key) ?? 0)); }, [key]);
   const left = Math.max(0, MAX_REWRITES - used);
   const rewrite = (action: "fix" | "shorter" | "cheekier") => left === 0 ? setErr("You've used both AI rewrites for this post. Edit the text by hand.") : run(async () => {
@@ -82,10 +84,10 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
     localStorage.setItem(key, String(used + 1)); setUsed(used + 1);
     update(next);
     setBody(next.body); setSubject(next.subject ?? ""); setTags((next.hashtags ?? []).join(" "));
-  });
-  const act = (path: string, body?: unknown) => run(async () => update(await api<Post>(`/posts/${post.id}/${path}`, { method: "POST", body: body ?? {} })));
+  }, "Rewriting the draft…");
+  const act = (path: string, body?: unknown) => run(async () => update(await api<Post>(`/posts/${post.id}/${path}`, { method: "POST", body: body ?? {} })), path === "retry" ? "Retrying…" : "Updating…");
   const schedule = () => release("schedule", { scheduled_at: istInputToIso(when) });
-  const del = () => run(async () => { await api(`/posts/${post.id}`, { method: "DELETE" }); onChange?.(null); });
+  const del = () => run(async () => { await api(`/posts/${post.id}`, { method: "DELETE" }); onChange?.(null); }, "Deleting…");
 
   const limit = CHANNELS[post.channel].limit;
   const words = body.replace(/https?:\/\/\S+/g, "").split(/\s+/).filter(Boolean).length;
@@ -94,9 +96,9 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
     release("publish-now");
   };
   return (
-    <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+    <div className="card space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded bg-stone-800 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-white">{post.channel}</span>
+        <span className="rounded bg-stone-800 px-2 py-0.5 text-xs font-semibold text-white">{CHANNELS[post.channel].label}</span>
         <StatusBadge status={post.status} />
         {post.auto_approved && <span className="rounded bg-violet-100 px-2 py-0.5 text-xs text-violet-800">auto-approved</span>}
         {post.pillar && <span className="text-xs text-stone-500">{post.pillar}</span>}
@@ -132,7 +134,7 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
       )}
 
       {dirty && flags.length > 0 && (
-        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">
+        <div className="alert alert-error">
           Never say: {flags.map((f, i) => <mark key={i} className="mr-1 bg-red-200">{f.match || f.rule}</mark>)}
         </div>
       )}
@@ -142,13 +144,13 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
           <button className="chip" disabled={busy || left === 0} onClick={() => rewrite("fix")}>Fix issues</button>
           <button className="chip" disabled={busy || left === 0} onClick={() => rewrite("shorter")}>Shorten</button>
           <button className="chip" disabled={busy || left === 0} onClick={() => rewrite("cheekier")}>Make cheekier</button>
-          {busy ? <span className="text-xs text-stone-500">Working…</span> : <span className="text-xs text-stone-500">{left === 0 ? "No AI rewrites left for this post" : `${left} AI rewrite${left === 1 ? "" : "s"} left`}</span>}
+          {busy ? <span role="status" className="inline-flex items-center gap-1.5 text-xs text-stone-600"><span className="spinner" aria-hidden="true" />{doing}</span> : <span className="text-xs text-stone-500">{left === 0 ? "No AI rewrites left for this post" : `${left} AI rewrite${left === 1 ? "" : "s"} left`}</span>}
         </div>
       )}
       {!dirty && <GuardrailPanel report={post.guardrail_report} />}
       {popup && <BlockedDialog flags={popup} text={`${subject}\n${body}`} onClose={() => setPopup(null)} onFix={() => { setPopup(null); rewrite("fix"); }} />}
-      {post.last_error && <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{post.last_error}</div>}
-      {err && <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">{err}</div>}
+      {post.last_error && <div className="alert alert-error"><b>Last attempt failed.</b> {post.last_error} Use Retry below once it is fixed.</div>}
+      {err && <div role="alert" className="alert alert-error">{err}</div>}
 
       {!locked && (
         <div className="space-y-2 border-t pt-3">
@@ -159,17 +161,18 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
             <button className="chip" onClick={() => setWhen(toIstInput(tomorrowAt(18)))}>tomorrow 6pm</button>
           </div>
           {picking && <WheelPicker value={when} onChange={setWhen} />}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 [&>button]:max-sm:flex-1">
             {dirty && <button className="btn-secondary" disabled={busy} onClick={save}>Save edits</button>}
             {post.status === "draft" && <button className="btn-secondary" disabled={busy} onClick={() => release("approve")}>Approve</button>}
             <button className="btn-primary" disabled={busy} onClick={schedule}>
-              {post.status === "scheduled" ? "Reschedule" : "Approve & schedule"}
+              {busy && doing.includes("scheduling") ? "Scheduling…" : post.status === "scheduled" ? "Reschedule" : "Approve & schedule"}
             </button>
             <button className="btn-secondary" disabled={busy} onClick={publishNow}>Publish now</button>
             {["failed", "missed", "needs_review"].includes(post.status) && <button className="btn-secondary" disabled={busy} onClick={() => act("retry")}>Retry</button>}
             {post.status === "needs_review" && <button className="btn-secondary" disabled={busy} onClick={() => act("mark-published")}>Mark published</button>}
             <button className="ml-auto text-sm text-red-700 hover:underline" disabled={busy} onClick={del}>Delete</button>
           </div>
+          {busy && <p role="status" className="text-xs text-stone-600">{doing} Buttons are paused until this finishes.</p>}
           {dirty && <p className="text-xs text-stone-500">Unsaved edits are saved and checked again when you approve or publish.</p>}
         </div>
       )}

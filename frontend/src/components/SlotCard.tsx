@@ -31,7 +31,7 @@ export function SlotCard({ slot, onClose, onChanged, onWritten }: { slot: Slot; 
             Outside best channel: {slot.pillar} is not listed for {CHANNELS[slot.channel].label}. Offered to cover its share; it is only written if you choose to.
           </p>
         )}
-        {err && <p className="mt-2 text-red-700">{err}</p>}
+        {err && <p role="alert" className="alert alert-error mt-2">{err}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <button className="btn-primary" disabled={!!busy} onClick={write}>{busy === "write" ? "Writing…" : "Write this post"}</button>
           <button className="btn-secondary" disabled={!!busy} onClick={() => change("swap")}>{slot.outside_best_channel ? "Use a listed pillar" : "Another topic"}</button>

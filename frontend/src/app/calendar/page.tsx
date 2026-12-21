@@ -105,7 +105,7 @@ function Calendar() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-bold">{cursor.toLocaleString("en-IN", { month: "long", year: "numeric" })}</h1>
+        <h1>{cursor.toLocaleString("en-IN", { month: "long", year: "numeric" })}</h1>
         {weekLabel && <span className="text-sm text-stone-500">Week of {weekLabel}</span>}
         <div className="inline-flex overflow-hidden rounded-lg border border-stone-300 bg-white" role="group" aria-label="Calendar navigation">
           <button className="px-3 py-1.5 text-sm hover:bg-stone-50" aria-label={`Previous ${unit}`} title={`Previous ${unit}`} onClick={() => step(-1)}>← <span className="hidden sm:inline">Prev</span></button>
@@ -117,11 +117,11 @@ function Calendar() {
           <select value={weeks} onChange={(e) => setWeeks(+e.target.value)} className="rounded border px-2 py-1.5">
             {[1, 2, 4].map((w) => <option key={w} value={w}>next {w} week{w > 1 ? "s" : ""}</option>)}
           </select>
-          <button className="btn-primary" disabled={planning} onClick={plan}>✨ Suggest posts</button>
+          <button className="btn-primary" disabled={planning} onClick={plan}>{planning ? <><span className="spinner" aria-hidden="true" />Suggesting posts…</> : "✨ Suggest posts"}</button>
         </div>
       </div>
-      {msg && <p role="status" className="text-sm text-stone-600">{msg}</p>}
-      {!loaded && !msg && <p className="text-sm text-stone-500">Loading… the server can take a minute to wake up.</p>}
+      {msg && <p role="status" className="alert alert-info">{msg}</p>}
+      {!loaded && !msg && <div role="status" className="space-y-2"><p className="text-sm text-stone-600"><span className="spinner mr-1.5" aria-hidden="true" />Loading the calendar… the server can take a minute to wake up.</p><div className="skeleton h-40" /></div>}
       <MonthGlance month={`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`} refresh={refresh} />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -160,7 +160,7 @@ function Calendar() {
             return (
               <div key={key} className={`group p-1 ${size} ${inMonth ? "" : "bg-stone-50 text-stone-400"} ${key === today ? "bg-amber-50" : ""}`}>
                 <div className="flex items-center justify-between text-xs">
-                  <span className={key === today ? "font-bold text-amber-800" : ""}>{view === "list" ? d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : d.getDate()}</span>
+                  <span className={key === today ? "font-bold text-brand" : ""}>{view === "list" ? d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : d.getDate()}</span>
                   {key >= today && <Link href={`/studio?on=${key}`} aria-label={`New post on ${key}`} title="New post on this day" className="px-1 text-base leading-none text-stone-400 hover:text-amber-800 focus:opacity-100 group-hover:opacity-100 md:opacity-0">+</Link>}
                 </div>
                 {campaigns.filter((c) => c.date === key && !c.channel).map((c) => <div key={c.label} className="mt-1 rounded bg-rose-100 px-1 text-[11px] text-rose-800">🚀 {c.label}</div>)}

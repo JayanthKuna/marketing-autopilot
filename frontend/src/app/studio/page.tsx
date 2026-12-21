@@ -63,12 +63,15 @@ export default function Studio() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold">Studio</h1>
+      <div className="space-y-1">
+        <h1>Studio</h1>
+        <p className="max-w-2xl text-sm text-stone-600">Add your own topic and generate for two or three channels. Channels matching your chosen topic are selected automatically, and you can adjust them if needed. Press Generate once and wait; it can take up to a minute.</p>
+      </div>
       {defaultWhen && <p className="text-sm text-stone-600">Drafts will be offered for {defaultWhen.slice(0, 10)} at 10:00 IST.</p>}
-      <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+      <div className="card space-y-4">
         <div className="max-w-xl space-y-3">
           <label className="block text-sm font-medium">Topic
-            <select value={topicId} onChange={(e) => { setTopicId(e.target.value); setOwn(false); setCustom(""); recommend(topics.find((t) => t.id === e.target.value)?.pillar); }} className="mt-1 w-full rounded border px-2 py-2 font-normal">
+            <select value={topicId} onChange={(e) => { setTopicId(e.target.value); setOwn(false); setCustom(""); recommend(topics.find((t) => t.id === e.target.value)?.pillar); }} className="mt-1 w-full rounded-lg border px-2.5 py-2 font-normal">
               <option value="">Choose a topic...</option>
               {pillars.map((p) => (
                 <optgroup key={p.pillar} label={`${p.pillar} (${names(p.channels)})`}>
@@ -93,19 +96,19 @@ export default function Studio() {
           </label>
         </div>
 
-        <div className="flex flex-wrap items-start gap-8 text-sm">
+        <div className="grid gap-6 text-sm sm:grid-cols-2">
           <div>
-            <div className="mb-1 font-medium">Channels</div>
+            <div className="mb-1 font-medium">Channels <span className="font-normal text-stone-500">(pick at least one)</span></div>
             {CHANNEL_IDS.map((c) => (
-              <label key={c} className="mr-4 inline-flex items-center gap-1.5"><input type="checkbox" checked={channels.includes(c)} onChange={() => toggle(c)} />{CHANNELS[c].label}</label>
+              <label key={c} className="mr-4 inline-flex min-h-9 items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-[var(--color-brand)]" checked={channels.includes(c)} onChange={() => toggle(c)} />{CHANNELS[c].label}</label>
             ))}
           </div>
           <div>
             <div className="mb-1 font-medium">Image</div>
-            <div className="inline-flex flex-wrap overflow-hidden rounded-lg border border-stone-300">
+            <div className="flex flex-wrap overflow-hidden rounded-lg border border-stone-300 sm:inline-flex">
               {IMAGE_TYPES.map((m) => (
                 <button key={m.v} title={m.hint} aria-pressed={imageType === m.v} onClick={() => setImageType(m.v)}
-                  className={`px-3 py-1.5 text-sm ${imageType === m.v ? "bg-amber-700 text-white" : "bg-white hover:bg-stone-50"}`}>{m.label}</button>
+                  className={`min-h-9 flex-1 px-3 py-1.5 text-sm sm:flex-none ${imageType === m.v ? "bg-brand text-white" : "bg-white hover:bg-stone-50"}`}>{m.label}</button>
               ))}
             </div>
             {imageType !== "none" && (
@@ -119,22 +122,27 @@ export default function Studio() {
           </div>
         </div>
         {offChannel.length > 0 && activePillar && (
-          <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-800">
-            Just a caution: {activePillar.pillar} content is better posted on {names(activePillar.channels)}. You can still generate for {names(offChannel)}; it will be written without a sales push.
+          <p role="status" className="alert alert-warn">
+            Heads up: {activePillar.pillar} content is better posted on {names(activePillar.channels)}. You can still generate for {names(offChannel)}; it will be written without a sales push.
           </p>
         )}
-        <button className="btn-primary" disabled={!ready || busy} onClick={generate}>{busy ? "Writing... (up to a minute)" : "Generate"}</button>
-        {err && <p className="text-sm text-red-700">{err}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn-primary w-full sm:w-auto" disabled={!ready || busy} onClick={generate}>{busy ? <><span className="spinner" aria-hidden="true" />Generating draft…</> : "Generate"}</button>
+          {busy && <span role="status" className="text-sm text-stone-600">Writing{imageMode !== "none" ? ", then making the picture" : ""}. This can take up to a minute. Please don&apos;t press again.</span>}
+          {!busy && !ready && <span className="text-sm text-stone-500">{usingCustom || own ? "Type your topic and pick a pillar to continue." : "Choose a topic, or create your own, to continue."}</span>}
+        </div>
+        {err && <p role="alert" className="alert alert-error">{err} Try again in a minute, or pick fewer channels.</p>}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {drafts.map((p) => (
           <div key={p.id} className="space-y-2">
-            {p.image_note && <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-800">{p.image_note}</p>}
+            {p.image_note && <p className="alert alert-warn">{p.image_note}</p>}
             <PostEditor post={p} defaultWhen={defaultWhen} />
           </div>
         ))}
       </div>
+      {busy && drafts.length === 0 && <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-hidden="true"><div className="skeleton h-72" /><div className="skeleton h-72" /></div>}
       {drafts.length > 0 && <p className="text-sm text-stone-500">Scheduled posts appear on the Calendar. You can close this tab after scheduling: publishing runs on the server.</p>}
     </div>
   );

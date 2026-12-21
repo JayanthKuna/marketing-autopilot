@@ -33,30 +33,30 @@ export default function Activity() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button aria-pressed={tab === "log"} className={tab === "log" ? "btn-primary" : "btn-secondary"} onClick={() => setTab("log")}>Publish log</button>
         <button aria-pressed={tab === "insights"} className={tab === "insights" ? "btn-primary" : "btn-secondary"} onClick={() => setTab("insights")}>What performed well</button>
       </div>
-      {err && <p role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">{err}</p>}
-      {loading && <p className="text-sm text-stone-500">Loading… the server can take a minute to wake up.</p>}
+      {err && <p role="alert" className="alert alert-error">{err} Reload the page, or wait a minute if the server is waking up.</p>}
+      {loading && <div role="status" className="space-y-3"><p className="text-sm text-stone-600"><span className="spinner mr-1.5" aria-hidden="true" />Loading… the server can take a minute to wake up.</p><div className="skeleton h-16" /><div className="skeleton h-16" /></div>}
 
       {tab === "log" && data && (
         <>
           <div className="space-y-3">
-            {data.posts.length === 0 && <p className="text-sm text-stone-500">Nothing scheduled or published yet. Approve a post to see it here.</p>}
+            {data.posts.length === 0 && <p className="card text-sm text-stone-600">Nothing scheduled or published yet. <a className="underline" href="/studio">Generate a draft in the Studio</a>, then approve and schedule it to see it here.</p>}
             {data.posts.map((p) => (
-              <div key={p.id} className="rounded-xl border border-stone-200 bg-white p-3">
+              <div key={p.id} className="card !p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-stone-800 px-2 py-0.5 text-xs font-semibold text-white">{CHANNELS[p.channel].label}</span>
                   <StatusBadge status={p.status} />
-                  <span className="min-w-0 flex-1 truncate text-sm">{p.subject ?? p.body}</span>
+                  <span className="min-w-[8rem] flex-1 truncate text-sm">{p.subject ?? p.body}</span>
                   <span className="text-xs text-stone-500">{p.published_at ? `published ${fmtDateTime(p.published_at)}` : `due ${fmtDateTime(p.scheduled_at)}`}</span>
                   {p.status === "published" && <button className="btn-secondary" aria-expanded={numbers === p.id} onClick={() => setNumbers(numbers === p.id ? "" : p.id)}>Numbers</button>}
                   {["failed", "missed", "needs_review"].includes(p.status) && <button className="btn-secondary" disabled={busy === p.id} onClick={() => act(p.id, "retry")}>Retry</button>}
                   {p.status === "needs_review" && <button className="btn-secondary" disabled={busy === p.id} onClick={() => act(p.id, "mark-published")}>Mark published</button>}
                 </div>
                 {numbers === p.id && <div className="mt-2"><MetricsForm postId={p.id} /></div>}
-                {p.last_error && <p className="mt-2 rounded bg-red-50 p-2 text-sm text-red-800">{p.last_error}</p>}
+                {p.last_error && <p className="alert alert-error mt-2">{p.last_error}</p>}
                 {p.attempt_log.length > 0 && (
                   <details className="mt-2 text-xs text-stone-600">
                     <summary className="cursor-pointer">{p.attempt_log.length} attempt{p.attempt_log.length > 1 ? "s" : ""}</summary>
