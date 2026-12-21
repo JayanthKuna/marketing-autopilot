@@ -10,7 +10,11 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
     cache: "no-store",
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: { detail?: any } | null = null; // eslint-disable-line @typescript-eslint/no-explicit-any
+  try { data = text ? JSON.parse(text) : null; } catch { /* plain-text reply, e.g. a 500 or a server that is waking up */ }
+  if (text && data === null && res.status !== 401) {
+    throw new ApiError(res.status, res.status >= 500 ? "The server hit a problem or is still waking up." : `Unexpected reply (${res.status}).`);
+  }
   if (res.status === 401 && typeof window !== "undefined" && window.location.pathname !== "/login") window.location.assign("/login");
   if (!res.ok) {
     const d = data?.detail;
