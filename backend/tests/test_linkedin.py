@@ -73,3 +73,16 @@ def test_visibility_switch_overrides_the_default():
     assert linkedin_auth.visibility(db) == "PUBLIC"
     linkedin_auth.set_visibility(db, "CONNECTIONS")
     assert linkedin_auth.visibility(db) == "CONNECTIONS"
+
+
+def test_demo_footer_is_added_to_what_is_sent(monkeypatch):
+    _connected(monkeypatch)
+    sent = {}
+
+    def post(url, json=None, **k):
+        sent.update(json or {})
+        return httpx.Response(201, headers={"x-restli-id": "urn:li:share:2"})
+    monkeypatch.setattr(linkedin.httpx, "post", post)
+    linkedin.LinkedInPublisher(None).publish(POST)
+    text = sent["specificContent"]["com.linkedin.ugc.ShareContent"]["shareCommentary"]["text"]
+    assert text.startswith(POST["body"]) and text.endswith("Automated demo post via Marketing Autopilot (software engineering project)")

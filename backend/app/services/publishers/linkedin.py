@@ -41,6 +41,10 @@ def _upload_image(image_url: str, owner: str, headers: dict) -> str:
     return reg["asset"]
 
 
+# Added at send time, after the draft passed the brand checks, so viewers can see these are test posts.
+DEMO_FOOTER = "\n\n— Automated demo post via Marketing Autopilot (software engineering project)"
+
+
 class LinkedInPublisher(Publisher):
     def __init__(self, db):
         self.db = db
@@ -52,7 +56,7 @@ class LinkedInPublisher(Publisher):
         if datetime.fromisoformat(conn["expires_at"]) <= datetime.now(timezone.utc):
             raise PermanentPublishError("LinkedIn access has expired. Open Settings and connect again.", 401)
         headers = {"Authorization": f"Bearer {conn['access_token']}", "X-Restli-Protocol-Version": "2.0.0"}
-        text = f"{post['body']}\n\n{' '.join(post.get('hashtags') or [])}".strip()
+        text = f"{post['body']}\n\n{' '.join(post.get('hashtags') or [])}".strip() + DEMO_FOOTER
         share: dict = {"shareCommentary": {"text": text}, "shareMediaCategory": "NONE"}
         if has_image(post):
             asset = _upload_image(post["image_url"], conn["account_urn"], headers)
