@@ -39,7 +39,7 @@ def patch(body: SettingsIn):
 @router.get("/linkedin")
 def linkedin_status():
     base = {"configured": linkedin_auth.configured(), "redirect_uri": linkedin_auth.redirect_uri(),
-            "visibility": get_settings().linkedin_visibility, "connected": False}
+            "visibility": linkedin_auth.visibility(get_db()), "connected": False}
     try:
         conn = linkedin_auth.connection(get_db())
     except Exception:  # table missing: 002_mvp2.sql not run yet
@@ -54,6 +54,19 @@ def linkedin_auth_url():
     if not linkedin_auth.configured():
         raise HTTPException(400, "Add LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET on the server first")
     return {"url": linkedin_auth.auth_url()}
+
+
+class VisibilityIn(BaseModel):
+    visibility: str
+
+
+@router.put("/linkedin/visibility")
+def linkedin_visibility(body: VisibilityIn):
+    v = body.visibility.upper()
+    if v not in linkedin_auth.VISIBILITIES:
+        raise HTTPException(400, "Choose CONNECTIONS or PUBLIC")
+    linkedin_auth.set_visibility(get_db(), v)
+    return {"visibility": v}
 
 
 @router.delete("/linkedin")

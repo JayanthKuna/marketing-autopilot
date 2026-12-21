@@ -3,9 +3,10 @@ import hmac
 import html
 import json
 import uuid
+from pathlib import Path
 
 from fastapi import APIRouter, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from ..config import get_settings
 from ..db import get_db
@@ -17,6 +18,13 @@ router = APIRouter()
 @router.get("/health")
 def health():
     return {"ok": True}
+
+
+@router.get("/brand/logo.png")
+def brand_logo():
+    """The Millet Mama logo, fetched by email clients from the email header."""
+    return FileResponse(Path(__file__).resolve().parent.parent / "static" / "logo.png", media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/r/{code}")

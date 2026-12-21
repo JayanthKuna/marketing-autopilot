@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 
 import httpx
 
-from ...config import get_settings
 from .. import linkedin_auth
 from .base import (PermanentPublishError, PublishResult, Publisher, TransientPublishError, UnknownOutcomeError,
                    classify_http, has_image, network_error)
@@ -60,7 +59,7 @@ class LinkedInPublisher(Publisher):
             share.update(shareMediaCategory="IMAGE", media=[{"status": "READY", "media": asset}])
         payload = {"author": conn["account_urn"], "lifecycleState": "PUBLISHED",
                    "specificContent": {"com.linkedin.ugc.ShareContent": share},
-                   "visibility": {"com.linkedin.ugc.MemberNetworkVisibility": get_settings().linkedin_visibility}}
+                   "visibility": {"com.linkedin.ugc.MemberNetworkVisibility": linkedin_auth.visibility(self.db)}}
         try:
             r = httpx.post(f"{API}/ugcPosts", json=payload, headers=headers, timeout=30)
         except httpx.HTTPError as e:

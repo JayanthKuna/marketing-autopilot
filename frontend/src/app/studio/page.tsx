@@ -5,12 +5,20 @@ import { api } from "@/lib/api";
 import { CHANNEL_IDS, CHANNELS } from "@/lib/channels";
 import type { Channel, ImageMode, Pillar, Post, Topic } from "@/types";
 
-const IMAGE_MODES: { v: ImageMode; label: string; hint: string }[] = [
+type ImageType = "none" | "photo" | "infographic";
+type ImageOutput = "image" | "prompt";
+const IMAGE_TYPES: { v: ImageType; label: string; hint: string }[] = [
   { v: "none", label: "No image", hint: "Text only" },
-  { v: "generate", label: "AI photo", hint: "A photorealistic AI picture; it falls back to a designer brief if unavailable" },
+  { v: "photo", label: "AI photo", hint: "A photorealistic picture of the food" },
   { v: "infographic", label: "Infographic", hint: "A title and key points drawn from the post, with exact, rule-checked text" },
-  { v: "prompt_only", label: "Prompt for designer", hint: "Writes an image brief, no picture" },
 ];
+const OUTPUTS: Record<Exclude<ImageType, "none">, Record<ImageOutput, { label: string; hint: string }>> = {
+  photo: { image: { label: "Generate image", hint: "The AI draws the photo now. If it is unavailable you get a designer brief instead." },
+           prompt: { label: "Generate prompt", hint: "No picture is made. You get a written photo brief to give a designer or paste into an AI tool." } },
+  infographic: { image: { label: "Generate image", hint: "The app draws the infographic now from the post's key points." },
+                 prompt: { label: "Generate prompt", hint: "No picture is made. You get a written infographic brief (title, key points, layout) for a designer." } },
+};
+const toImageMode = (t: ImageType, o: ImageOutput): ImageMode => t === "none" ? "none" : o === "prompt" ? "prompt_only" : t === "photo" ? "generate" : "infographic";
 
 export default function Studio() {
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -21,7 +29,9 @@ export default function Studio() {
   const [notes, setNotes] = useState("");
   const [pillar, setPillar] = useState("");
   const [channels, setChannels] = useState<Channel[]>(["telegram", "email"]);
-  const [imageMode, setImageMode] = useState<ImageMode>("none");
+  const [imageType, setImageType] = useState<ImageType>("none");
+  const [imageOutput, setImageOutput] = useState<ImageOutput>("image");
+  const imageMode = toImageMode(imageType, imageOutput);
   const [drafts, setDrafts] = useState<Post[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -45,7 +55,7 @@ export default function Studio() {
   async function generate() {
     setBusy(true); setErr(""); setDrafts([]);
     try {
-      const body = usingCustom ? { topic_text: custom, pillar, channels, image_mode: imageMode, notes } : { topic_id: topicId, channels, image_mode: imageMode, notes };
+      const body = usingCustom ? { topic_text: custom, pillar, channels, image_mode: imageMode, image_kind: imageType === "infographic" ? "infographic" : "photo", notes } : { topic_id: topicId, channels, image_mode: imageMode, image_kind: imageType === "infographic" ? "infographic" : "photo", notes };
       setDrafts(await api<Post[]>("/generate", { body }));
       if (usingCustom) { setCustom(""); setOwn(false); api<Topic[]>("/topics").then(setTopics); }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -93,12 +103,19 @@ export default function Studio() {
           <div>
             <div className="mb-1 font-medium">Image</div>
             <div className="inline-flex flex-wrap overflow-hidden rounded-lg border border-stone-300">
-              {IMAGE_MODES.map((m) => (
-                <button key={m.v} title={m.hint} onClick={() => setImageMode(m.v)}
-                  className={`px-3 py-1.5 text-sm ${imageMode === m.v ? "bg-amber-700 text-white" : "bg-white hover:bg-stone-50"}`}>{m.label}</button>
+              {IMAGE_TYPES.map((m) => (
+                <button key={m.v} title={m.hint} aria-pressed={imageType === m.v} onClick={() => setImageType(m.v)}
+                  className={`px-3 py-1.5 text-sm ${imageType === m.v ? "bg-amber-700 text-white" : "bg-white hover:bg-stone-50"}`}>{m.label}</button>
               ))}
             </div>
-            <div className="mt-1 text-xs text-stone-500">{IMAGE_MODES.find((m) => m.v === imageMode)?.hint}</div>
+            {imageType !== "none" && (
+              <label className="mt-2 block text-sm"><span className="block">What should it make?</span>
+                <select value={imageOutput} onChange={(e) => setImageOutput(e.target.value as ImageOutput)} className="mt-1 w-full max-w-xs rounded border px-2 py-1.5">
+                  {(["image", "prompt"] as ImageOutput[]).map((o) => <option key={o} value={o}>{OUTPUTS[imageType][o].label}</option>)}
+                </select>
+              </label>
+            )}
+            <div className="mt-1 text-xs text-stone-500">{imageType === "none" ? IMAGE_TYPES[0].hint : OUTPUTS[imageType][imageOutput].hint}</div>
           </div>
         </div>
         {offChannel.length > 0 && activePillar && (

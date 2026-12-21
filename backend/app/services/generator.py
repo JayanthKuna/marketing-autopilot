@@ -85,7 +85,7 @@ def _products_text(topic_text: str, on: date) -> str:
 
 def generate_post(topic: dict, channel: str, image_mode: str = "none", feedback: str | None = None,
                   publish_at: datetime | str | None = None, notes: str | None = None,
-                  avoid: list[str] | None = None) -> dict:
+                  avoid: list[str] | None = None, image_kind: str = "photo") -> dict:
     ch = CHANNELS[channel]
     pillar = topic["pillar"]
     desc = next((p["description"] for p in brand_context.pillars() if p["pillar"] == pillar), "")
@@ -97,6 +97,9 @@ def generate_post(topic: dict, channel: str, image_mode: str = "none", feedback:
         extra += f"\nFACTS FROM THE FOUNDER (true, you may use them, do not add to them): {notes}"
     if avoid:
         extra += "\nDo not open like these recent posts: " + " | ".join(avoid)
+    if image_mode == "prompt_only" and image_kind == "infographic":
+        extra += ("\nFor image_prompt, write a brief for a designer to make an INFOGRAPHIC instead of a photo: a short title, "
+                  "3 to 5 key points (plain facts only, no health claims), and a layout and colour suggestion (deep green and gold, clean, lots of space).")
     if feedback:
         extra += f"\nREVISION NOTE: {feedback}"
     prompt = PROMPT.format(

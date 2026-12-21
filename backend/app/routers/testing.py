@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from ..config import get_settings
 from ..db import get_db
-from ..services import campaigns, simulate
+from ..services import campaigns, linkedin_auth, simulate
 from ..services.publishers import telegram
 
 router = APIRouter()
@@ -41,7 +41,7 @@ def _qr(url: str) -> str:
 def tester():
     link = telegram_link()
     return {"telegram_url": link, "telegram_qr": _qr(link) if link else None,
-            "linkedin_url": get_settings().linkedin_profile_url or None, "simulate": simulate.current(get_db())}
+            "linkedin_url": get_settings().linkedin_profile_url or None, "linkedin_visibility": linkedin_auth.visibility(get_db()), "simulate": simulate.current(get_db())}
 
 
 class SimulateIn(BaseModel):

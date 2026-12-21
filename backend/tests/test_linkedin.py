@@ -63,3 +63,13 @@ def test_sign_in_state_cannot_be_forged_or_reused_late(monkeypatch):
 
 def test_short_linkedin_post_gets_a_word_count_tip():
     assert any(f["rule"] == "word_count" for f in layer1(POST)["soft"])
+
+
+def test_visibility_switch_overrides_the_default():
+    from tests.fakedb import FakeDB
+    db = FakeDB()
+    assert linkedin_auth.visibility(db) == "CONNECTIONS"
+    linkedin_auth.set_visibility(db, "PUBLIC")
+    assert linkedin_auth.visibility(db) == "PUBLIC"
+    linkedin_auth.set_visibility(db, "CONNECTIONS")
+    assert linkedin_auth.visibility(db) == "CONNECTIONS"

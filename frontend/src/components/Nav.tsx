@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +14,7 @@ export function Nav() {
   if (path === "/login") return null;
   return (
     <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-stone-200 bg-white px-6 py-3">
-      <span className="text-lg font-bold text-amber-800">🌾 Millet Mama</span>
+      <Link href="/" aria-label="Millet Mama home"><Image src="/logo-small.png" alt="Millet Mama" width={450} height={344} className="h-11 w-auto" priority /></Link>
       <nav className="flex flex-wrap gap-4 text-sm">
         {LINKS.map(([href, label]) => (
           <Link key={href} href={href} className={path === href ? "font-semibold text-amber-800 underline underline-offset-4" : "text-stone-600 hover:text-stone-900"}>{label}</Link>

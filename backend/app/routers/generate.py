@@ -17,6 +17,7 @@ class GenerateIn(BaseModel):
     channels: list[str]
     image_mode: str = "none"   # none | generate | infographic | prompt_only
     notes: str | None = None   # facts only the founder knows
+    image_kind: str = "photo"  # photo | infographic: what a "prompt_only" brief should describe
 
 
 def _settings(db) -> dict:
@@ -29,12 +30,12 @@ def _recent_openings(db, channel: str) -> list[str]:
 
 
 def create_posts(db, topic: dict, channels: list[str], image_mode: str, scheduled: dict | None = None,
-                 notes: str | None = None) -> list[dict]:
+                 notes: str | None = None, image_kind: str = "photo") -> list[dict]:
     settings = _settings(db)
     avoid = {c: _recent_openings(db, c) for c in channels}
     with ThreadPoolExecutor(max_workers=3) as ex:
         drafts = list(ex.map(lambda c: generator.generate_post(
-            topic, c, image_mode, publish_at=(scheduled or {}).get(c), notes=notes, avoid=avoid[c]), channels))
+            topic, c, image_mode, publish_at=(scheduled or {}).get(c), notes=notes, avoid=avoid[c], image_kind=image_kind), channels))
     out = []
     for d in drafts:
         if generator.can_auto_approve(d, settings):
@@ -60,6 +61,8 @@ def generate(body: GenerateIn):
         raise HTTPException(400, f"Unknown or empty channels: {bad}")
     if body.image_mode not in ("none", "generate", "infographic", "prompt_only"):
         raise HTTPException(400, "Invalid image_mode")
+    if body.image_kind not in ("photo", "infographic"):
+        raise HTTPException(400, "Invalid image_kind")
     banned = guardrails.banned_in(f"{body.topic_text or ''} {body.notes or ''}")
     if banned:
         raise HTTPException(400, f"Remove wording the brand never uses before generating: {', '.join(banned)}")
@@ -72,4 +75,4 @@ def generate(body: GenerateIn):
         topic = db.table("topics").insert({"pillar": body.pillar, "topic": body.topic_text.strip()}).execute().data[0]
     else:
         raise HTTPException(400, "Provide topic_id, or topic_text and a valid pillar")
-    return create_posts(db, topic, body.channels, body.image_mode, notes=(body.notes or "").strip() or None)
+    return create_posts(db, topic, body.channels, body.image_mode, notes=(body.notes or "").strip() or None, image_kind=body.image_kind)

@@ -91,3 +91,24 @@ def disconnect(db) -> None:
 
 def days_left(conn: dict) -> int:
     return (datetime.fromisoformat(conn["expires_at"]) - datetime.now(timezone.utc)).days
+
+
+VIS_KEY = "linkedin_visibility"
+VISIBILITIES = ("CONNECTIONS", "PUBLIC")
+
+
+def visibility(db) -> str:
+    """Who can see new LinkedIn posts: the Settings switch if set, else LINKEDIN_VISIBILITY."""
+    try:
+        rows = db.table("connections").select("*").eq("provider", VIS_KEY).execute().data
+        if rows and rows[0]["access_token"] in VISIBILITIES:
+            return rows[0]["access_token"]
+    except Exception:
+        pass
+    v = get_settings().linkedin_visibility.upper()
+    return v if v in VISIBILITIES else "CONNECTIONS"
+
+
+def set_visibility(db, value: str) -> None:
+    db.table("connections").delete().eq("provider", VIS_KEY).execute()
+    db.table("connections").insert({"provider": VIS_KEY, "access_token": value}).execute()

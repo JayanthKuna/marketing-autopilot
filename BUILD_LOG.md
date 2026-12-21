@@ -19,7 +19,12 @@ Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supab
 - Publishes to a personal profile with the self-serve "Share on LinkedIn" product (`/v2/ugcPosts`, asset upload for pictures). Company-page and analytics permissions need LinkedIn approval.
 - Founder connects once in Settings (OAuth). The token stays in the database, server-side. It lasts 60 days with no refresh for ordinary apps, so the app warns in the last 7 days. An expired or revoked token fails the post, alerts the founder and is not retried.
 - LinkedIn has no idempotency key: an unclear outcome goes to `needs_review`. Posts are never auto-approved, and are visible to connections only unless `LINKEDIN_VISIBILITY=PUBLIC`.
-- Likes and comments cannot be read with self-serve access, so only tracked link clicks are automatic.
+- Likes and comments cannot be read with self-serve access, so only tracked link clicks are automatic (see "Why views, likes and comments are not automatic" below).
+- **Testers and visibility (decision, 21 Dec 2026):** with "connections only", a tester sees the post only if they are a first-degree connection, and the founder would have to accept each request by hand: a bad dependency for an evaluation. So visibility is now a switch in Settings (Connections only / Anyone with the link), stored in the database so no redeploy is needed. The env value `LINKEDIN_VISIBILITY` is only the default.
+  - *Recommended for the evaluation window:* switch to "Anyone with the link", publish the test posts, and switch back to "Connections only" afterwards. The Tester guide shows the profile link and says whether posts are public.
+  - *Risk accepted:* posts on a real personal profile become public while the switch is on. The test posts say they are for a fictional brand, and the founder chooses when to turn it on. A dedicated test profile would be safer, but LinkedIn's terms require real identities, so we do not create a fake one.
+  - *Evidence even if a tester cannot open the post:* Activity shows the published LinkedIn post id, and the founder can add screenshots of the live post to this log.
+  - *Connection requests:* the app cannot see or accept them (LinkedIn offers no API for that). LinkedIn emails the founder for each request; with the public switch there is no need to accept any.
 - **Instagram was skipped:** it needs a professional account, a Meta developer app with publish permission and a public JPEG for every post. We chose one extra channel, and LinkedIn serves the founder-brand goal.
 
 ## Data we created (not supplied by the client)
@@ -59,7 +64,12 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 
 ## Engagement tracking
 - **Automatic:** tracked link clicks (all channels), Brevo email events, and Telegram reaction counts, which the bot reads every 5 minutes. No scraping.
-- **Typed in by the founder:** LinkedIn views, likes, comments and shares (reading them needs a permission LinkedIn grants only to approved apps) and Telegram views (not available to bots).
+- **Typed in by the founder:** LinkedIn views, likes, comments and shares, and Telegram views. The "Add numbers" form on a post card saves them.
+- **Why views, likes and comments are not automatic (decision, 21 Dec 2026):**
+  - *Telegram views:* the Bot API has no field for a channel post's view count. The number you see in the Telegram app comes from Telegram's separate user-account (client) API, which needs a logged-in personal account. Driving a logged-in account from a script is exactly what the brief forbids, so we did not do it. Reactions are different: the bot can read reaction counts, so those are automatic.
+  - *LinkedIn views, likes, comments:* reading them needs the `r_member_social` permission, which LinkedIn grants only to approved partner apps. The self-serve "Share on LinkedIn" product we use can publish but not read. Our research did not find a self-serve route, so the founder types the numbers.
+  - *What we use instead:* tracked link clicks work on every channel and need no permission, so clicks carry the score. Typed-in numbers still count, and the Insights page labels small samples as early signs.
+  - *A real version would need:* LinkedIn partner approval for the read permission, and for Telegram a published-channel analytics route (for example the admin's own Telegram statistics) or an approved data partner.
 - **Score used to rank posts:** 3 x clicks + 2 x (reactions, likes, comments, shares) + 1 x email opens. Views are left out because they would swamp the rest. Small samples are labelled as early signs.
 - **Telegram members are read once a day,** on purpose: it changes slowly and we avoid needless API calls. Telegram gives only the count, not who the members are, and the count includes the bot and admins.
 
@@ -71,6 +81,24 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 
 ## API limits and quotas
 We researched each provider's free-tier limits and counted our own calls. The full tables (Gemini quota from our dashboard, calls per action, Telegram, Cloudflare, Brevo, LinkedIn, Supabase, Render, Vercel, cron-job.org) are in [MODEL_LIMITS.md](MODEL_LIMITS.md). The main finding: Gemini's per-minute cap (15) matters more than the daily one, so on a 429 the app stops and tells the user to wait a minute.
+
+## Branding (21 Dec 2026)
+- The supplied Millet Mama logo (AI-made) is cropped and resized into `frontend/public/` (`logo.png`, `logo-small.png`). It shows in the top bar and on the login page. A generated "MM" mark on the logo's green is the browser tab icon (`favicon.ico`); the logo has no standalone symbol, so this is our own simple mark and can be swapped.
+- **Email header:** the logo is a small PNG that the backend serves at `/brand/logo.png` and the email links to by its public URL. We did not use SVG: Gmail and most email apps strip inline SVG or do not draw it, while PNG works everywhere. Images load when the reader allows them.
+- **Not done by us (manual):** the Telegram channel photo (founder), the LinkedIn profile or banner picture, the Brevo sender logo (Brevo account settings, if wanted) and any bot profile picture (BotFather `/setuserpic`). The logo also is not drawn inside generated infographics yet; the infographic keeps its own green and gold colours.
+
+## Studio image choices (21 Dec 2026)
+- The image row is now **No image / AI photo / Infographic**. Choosing AI photo or Infographic opens a small dropdown: **Generate image** or **Generate prompt**.
+- *Generate image* makes the picture now (AI photo, or the drawn infographic). *Generate prompt* makes no picture and writes a designer brief instead; for an infographic the brief covers title, key points and layout. This replaces the old separate "Prompt for designer" button, so each picture type has one place for both outputs.
+- No database change: both prompt choices are stored as the existing `prompt_only` mode; a request field `image_kind` only shapes the wording of the brief.
+
+## Calendar navigation (21 Dec 2026)
+- Previous / Today / Next are one grouped control with labels and tooltips (they were bare arrows). Today is greyed out when you are already on the current month or week.
+- In Week view the arrows now move by one week (before, they jumped a month); the heading shows "Week of 28 Dec – 3 Jan". In Month view they move by a month. Checked in a browser: Dec 2026, Jan 2027, back to Today, and week stepping across a month end.
+- Already there: "+" on each day opens the Studio for that date, and clicking a post opens its detail card.
+
+## Failure simulator wording (21 Dec 2026)
+- The Tester guide panel is now titled "Failure simulator" with a **Simulation mode** badge, a dashed amber frame, and text that says the next post is made to *pretend* to fail (so it is not delivered), nothing real is broken, and it switches off after one use. The status line says "Simulation off. Posts are sent for real." when idle. We chose "simulation" over "sandbox" because nothing is isolated: it hits the real queue, so a sandbox label would overpromise.
 
 ## Known limits
 - We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.

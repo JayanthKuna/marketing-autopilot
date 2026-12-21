@@ -29,6 +29,7 @@ export default function CalendarPage() {
 
 function Calendar() {
   const [cursor, setCursor] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [focus, setFocus] = useState(() => new Date()); // the day the week view is built around
   const [posts, setPosts] = useState<Post[]>([]);
   const [unscheduled, setUnscheduled] = useState<Post[]>([]);
   const [open, setOpen] = useState<Post | null>(null);
@@ -75,7 +76,8 @@ function Calendar() {
   const shownSlots = slots.filter((s) => !hidden.includes(s.channel) && !status);
   // Week view shows the week holding today, or the first week of another month.
   const now = new Date();
-  const anchor = now.getMonth() === cursor.getMonth() && now.getFullYear() === cursor.getFullYear() ? now : cursor;
+  const sameMonth = (d: Date) => d.getMonth() === cursor.getMonth() && d.getFullYear() === cursor.getFullYear();
+  const anchor = sameMonth(focus) ? focus : cursor;
   const anchorIndex = days.findIndex((d) => d.toDateString() === anchor.toDateString());
   const weekStart = Math.max(0, anchorIndex - (anchorIndex % 7));
   const shownDays = view === "week" ? days.slice(weekStart, weekStart + 7)
@@ -84,6 +86,15 @@ function Calendar() {
       return d.getMonth() === cursor.getMonth() && (byDay[k] || shownSlots.some((s) => s.slot_date === k) || campaigns.some((c) => c.date === k));
     })
     : days;
+
+  const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const isCurrent = view === "week" ? shownDays[0] && shownDays.some((d) => d.toDateString() === now.toDateString()) : sameMonth(now);
+  function step(dir: 1 | -1) { // month view moves a month, week view moves a week
+    if (view === "week") { const f = new Date(anchor); f.setDate(f.getDate() + 7 * dir); setFocus(f); setCursor(firstOf(f)); }
+    else { const m = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1); setCursor(m); setFocus(m); }
+  }
+  const unit = view === "week" ? "week" : "month";
+  const weekLabel = view === "week" && shownDays.length ? `${shownDays[0].toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${shownDays[6].toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : "";
 
   async function plan() {
     setPlanning(true); setMsg("Suggesting posts...");
@@ -95,9 +106,13 @@ function Calendar() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-bold">{cursor.toLocaleString("en-IN", { month: "long", year: "numeric" })}</h1>
-        <button className="btn-secondary" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}>←</button>
-        <button className="btn-secondary" onClick={() => { const d = new Date(); setCursor(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Today</button>
-        <button className="btn-secondary" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}>→</button>
+        {weekLabel && <span className="text-sm text-stone-500">Week of {weekLabel}</span>}
+        <div className="inline-flex overflow-hidden rounded-lg border border-stone-300 bg-white" role="group" aria-label="Calendar navigation">
+          <button className="px-3 py-1.5 text-sm hover:bg-stone-50" aria-label={`Previous ${unit}`} title={`Previous ${unit}`} onClick={() => step(-1)}>← <span className="hidden sm:inline">Prev</span></button>
+          <button className="border-x border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50 disabled:text-stone-400" disabled={!!isCurrent} title={`Jump to this ${unit}`}
+            onClick={() => { const d = new Date(); setCursor(firstOf(d)); setFocus(d); }}>Today</button>
+          <button className="px-3 py-1.5 text-sm hover:bg-stone-50" aria-label={`Next ${unit}`} title={`Next ${unit}`} onClick={() => step(1)}><span className="hidden sm:inline">Next</span> →</button>
+        </div>
         <div className="ml-auto flex items-center gap-2 text-sm">
           <select value={weeks} onChange={(e) => setWeeks(+e.target.value)} className="rounded border px-2 py-1.5">
             {[1, 2, 4].map((w) => <option key={w} value={w}>next {w} week{w > 1 ? "s" : ""}</option>)}

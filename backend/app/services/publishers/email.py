@@ -23,6 +23,8 @@ def render_html(post: dict, unsubscribe_url: str) -> str:
         if has_image(post) else ""
     return (
         "<div style=\"font-family:Georgia,serif;max-width:560px;margin:auto;color:#2b2b2b;line-height:1.55\">"
+        f"<div style='text-align:center;margin:0 0 18px'><img src='{html.escape(get_settings().public_backend_url.rstrip('/'))}/brand/logo.png' "
+        "alt='Millet Mama' width='180' style='width:180px;max-width:60%;height:auto'></div>"
         f"<h2 style='color:#8a4b12'>{html.escape(post.get('subject') or '')}</h2>{img}{inner}"
         f"<hr style='border:none;border-top:1px solid #eee;margin:24px 0'>"
         f"<p style='font-size:12px;color:#888'>Millet Mama, Pune. <a href='{html.escape(unsubscribe_url)}'>Unsubscribe</a></p></div>"
