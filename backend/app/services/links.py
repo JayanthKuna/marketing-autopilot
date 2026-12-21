@@ -1,5 +1,4 @@
 import secrets
-from urllib.parse import urlsplit
 
 from ..config import get_settings
 
@@ -9,7 +8,7 @@ def new_code() -> str:
 
 
 def tracked_url(code: str) -> str:
-    """The link placed in every post: on the shop's own domain (SHOP_URL), so readers never see the backend address.
-    The frontend route /r/[code] counts the click through the backend, then sends the reader on to the shop."""
-    parts = urlsplit(get_settings().shop_url)
-    return f"{parts.scheme}://{parts.netloc}/r/{code}"
+    """The link placed in every post: the official shop URL (SHOP_URL) plus ?r=code.
+    The shop page reports that code to the backend to count the click, so readers only ever see the shop address."""
+    shop = get_settings().shop_url
+    return f"{shop}{'&' if '?' in shop else '?'}r={code}"
