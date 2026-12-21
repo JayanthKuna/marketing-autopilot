@@ -11,7 +11,7 @@ Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supab
 5. **Brand safety is a hard gate, run at generation, at approve/schedule, and again right before publish.** Layer 1 is deterministic (health claims, avoided words, "sugar-free", "baked" on non-baked products, emoji/hashtag/caps limits, competitors, customer quotes, subject length, placeholders). Layer 2 is a Gemini judge given the hard rules and product facts. The judge failing does not block publishing (layer 1 still applies) but does block auto-approval.
 6. **Honest facts.** Only relevant `products.csv` rows are given to the model; it must not invent stats, offers or personal facts. Where the founder must supply a fact it writes `[FOUNDER TO CONFIRM: ...]`, which blocks approval until replaced.
 7. **Approval and autopilot.** Auto-approve only for low-risk pillars, zero flags, judge ran and passed, and no price/offer language. Telegram on by default, email off. Founder story and Offers posts always need a human. "Plan my content" fills 1 Telegram post a week and 1 newsletter every 2 weeks (brand cadence), by pillar share.
-8. **Performance without scraping.** Telegram's Bot API gives no view counts, so every post carries a tracked link (`/r/{code}`) and clicks are counted. Email opens, clicks and bounces arrive through token-protected Brevo webhooks (Brevo does not sign payloads). Telegram member count is snapshotted daily.
+8. **Performance without scraping.** Telegram's Bot API gives no view counts, so every post carries a tracked link (`/r/{code}`) and clicks are counted. Email opens, clicks and bounces arrive through token-protected Brevo webhooks (Brevo does not sign payloads). Telegram member count is synced about every 10 minutes (one stored point per day for history).
 9. **Secrets server-side.** The browser talks only to Next.js; a route handler adds `X-API-Key` and proxies to FastAPI. Login is one founder password setting an httpOnly cookie, checked in `proxy.ts`.
 10. **Images.** Per-generation toggle: none / AI image (Gemini image model, stored in a public Supabase bucket) / prompt for the designer. If the image model is unavailable the post silently becomes `prompt_only` and the UI shows the brief.
 
@@ -51,7 +51,7 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
 - Changing a picture on an approved post sends it back to draft.
 
 ## Screens and testing aids
-- **Test audience:** at most 5 active addresses, enforced by the server; shown partly masked because reviewers share one login.
+- **Test audience:** at most 10 active emails, enforced by the server; shown partly masked because reviewers share one login.
 - **Reviewer guide:** the Telegram invite link and QR (read from Telegram, or `TELEGRAM_CHANNEL_INVITE_URL`), so nobody is added by hand.
 - **Simulated failure:** reviewers cannot revoke our real tokens, so one click makes the next send fail with a server error (retried) or a revoked token (fails and alerts). It is labelled "Simulated" in the log and switches off after one use. It does not prove the platforms' real error replies, which the unit tests cover with faked responses.
 - **Time picker:** scroll wheels in IST.
@@ -104,7 +104,7 @@ We researched each provider's free-tier limits and counted our own calls. The fu
 - The Reviewer guide panel is now titled "Failure simulator" with a **Simulation mode** badge, a dashed amber frame, and text that says the next post is made to *pretend* to fail (so it is not delivered), nothing real is broken, and it switches off after one use. The status line says "Simulation off. Posts are sent for real." when idle. We chose "simulation" over "sandbox" because nothing is isolated: it hits the real queue, so a sandbox label would overpromise.
 
 ## Known limits
-- We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
+- We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300 emails/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
 - Telegram view counts are not available to bots (clicks are the proxy).
 - Gemini model names are env-configurable. The free tier allows only 15 requests a minute on the model we tested, so two people generating at once can see a "busy" error; see [MODEL_LIMITS.md](MODEL_LIMITS.md).
 - Render's free tier sleeps; the cron ping is required for on-time publishing.
@@ -112,4 +112,4 @@ We researched each provider's free-tier limits and counted our own calls. The fu
 - The regex layer is intentionally conservative (e.g. "digestion", "gluten free" are blocked) and may reject harmless wording.
 
 ## Status
-Code complete and unit-tested (24 tests: guardrails, worker idempotency/retry, error classification; frontend typechecks and builds). **Not yet run against real services**: that needs the Supabase, Gemini, Telegram and Brevo credentials. The end-to-end and failure scenarios in the plan still have to be exercised and their results recorded here.
+Code complete and unit-tested (91 backend tests: guardrails, worker idempotency/retry, error classification, LinkedIn, images, metrics, planning, reviewer; frontend lint and build pass). **Not yet run against real services**: that needs the Supabase, Gemini, Telegram and Brevo credentials. The end-to-end and failure scenarios in the plan still have to be exercised and their results recorded here.

@@ -119,5 +119,5 @@ def tick(db=None) -> dict:
     # claim_due_posts (supabase/schema.sql) uses FOR UPDATE SKIP LOCKED, so two overlapping ticks never take the same post.
     claimed = db.rpc("claim_due_posts", {"batch_size": 5, "stale_minutes": s.stale_lock_minutes}).execute().data or []
     results = [process(db, p) for p in claimed]
-    members.maybe_sync(db)  # persisted gate (about every 10 minutes), fail-soft, 5 s timeout
+    members.maybe_sync(db)  # persisted gate (about every 10 minutes), fail-soft, 20 s timeout
     return {"missed": missed, "claimed": len(claimed), "results": results}

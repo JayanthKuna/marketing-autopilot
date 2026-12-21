@@ -64,4 +64,4 @@ class TelegramPublisher(Publisher):
 
 def member_count() -> int:
     s = get_settings()
-    return int(_call("getChatMemberCount", {"chat_id": s.telegram_channel_id}, timeout=5))
+    return int(_call("getChatMemberCount", {"chat_id": s.telegram_channel_id}, timeout=20))
