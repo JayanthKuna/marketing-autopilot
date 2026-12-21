@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     supabase_storage_bucket: str = "post-images"
 
     gemini_api_key: str = ""
-    gemini_text_model: str = "gemini-2.5-flash"
+    gemini_text_model: str = "gemini-3.5-flash-lite"
 
     cloudflare_account_id: str = ""
     cloudflare_api_token: str = ""
