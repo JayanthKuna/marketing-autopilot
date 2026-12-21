@@ -11,6 +11,7 @@ import { WheelPicker } from "./WheelPicker";
 import { GuardrailPanel } from "./GuardrailPanel";
 import { StatusBadge } from "./StatusBadge";
 
+const MAX_REWRITES = 2;
 const LOCKED = ["publishing", "published"];
 
 export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Post; onChange?: (p: Post | null) => void; defaultWhen?: string }) {
@@ -70,9 +71,15 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
       update(await api<Post>(`/posts/${post.id}/${path}`, { method: "POST", body: payload ?? {} }));
     });
   };
-  const rewrite = (action: "fix" | "shorter" | "cheekier") => run(async () => {
+  // Each post gets 2 AI rewrites (protects the shared Gemini quota). Counted in this browser, so it survives a reload.
+  const [used, setUsed] = useState(0);
+  const key = `mm-rewrites-${post.id}`;
+  useEffect(() => { setUsed(Number(localStorage.getItem(key) ?? 0)); }, [key]);
+  const left = Math.max(0, MAX_REWRITES - used);
+  const rewrite = (action: "fix" | "shorter" | "cheekier") => left === 0 ? setErr("You've used both AI rewrites for this post. Edit the text by hand.") : run(async () => {
     if (dirty) await persist();
     const next = await api<Post>(`/posts/${post.id}/rewrite`, { body: { action } });
+    localStorage.setItem(key, String(used + 1)); setUsed(used + 1);
     update(next);
     setBody(next.body); setSubject(next.subject ?? ""); setTags((next.hashtags ?? []).join(" "));
   });
@@ -132,10 +139,10 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
       {!locked && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-stone-500">Ask AI to</span>
-          <button className="chip" disabled={busy} onClick={() => rewrite("fix")}>Fix issues</button>
-          <button className="chip" disabled={busy} onClick={() => rewrite("shorter")}>Shorten</button>
-          <button className="chip" disabled={busy} onClick={() => rewrite("cheekier")}>Make cheekier</button>
-          {busy && <span className="text-xs text-stone-500">Working…</span>}
+          <button className="chip" disabled={busy || left === 0} onClick={() => rewrite("fix")}>Fix issues</button>
+          <button className="chip" disabled={busy || left === 0} onClick={() => rewrite("shorter")}>Shorten</button>
+          <button className="chip" disabled={busy || left === 0} onClick={() => rewrite("cheekier")}>Make cheekier</button>
+          {busy ? <span className="text-xs text-stone-500">Working…</span> : <span className="text-xs text-stone-500">{left === 0 ? "No AI rewrites left for this post" : `${left} AI rewrite${left === 1 ? "" : "s"} left`}</span>}
         </div>
       )}
       {!dirty && <GuardrailPanel report={post.guardrail_report} />}

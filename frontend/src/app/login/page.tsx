@@ -10,7 +10,7 @@ export default function Login() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
-    if (r.ok) { router.push("/"); router.refresh(); } else setErr("Wrong password");
+    if (r.ok) { router.push("/reviewer"); router.refresh(); } else setErr("Wrong password");
   }
   return (
     <form onSubmit={submit} className="mx-auto mt-24 max-w-sm space-y-3 rounded-xl border bg-white p-6 shadow-sm">
