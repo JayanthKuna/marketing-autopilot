@@ -1,7 +1,7 @@
 "use client";
+import { ChannelTag } from "./ChannelLogo";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { CHANNELS } from "@/lib/channels";
 import { fmtDateTime } from "@/lib/time";
 import type { Post } from "@/types";
 import { MetricsForm } from "./MetricsForm";
@@ -23,7 +23,7 @@ export function PostCard({ post, onClose, onEdit, onChanged }: { post: Post; onC
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
       <div role="dialog" aria-label="Post details" className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-xl bg-white p-4 text-sm shadow-lg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
-          <b>{CHANNELS[post.channel].icon} {CHANNELS[post.channel].label}</b><StatusBadge status={post.status} />
+          <ChannelTag channel={post.channel} /><StatusBadge status={post.status} />
           <button aria-label="Close" className="ml-auto" onClick={onClose}>✕</button>
         </div>
         <p className="text-xs text-stone-500">{post.published_at ? `Published ${fmtDateTime(post.published_at)}` : post.scheduled_at ? `Planned ${fmtDateTime(post.scheduled_at)} IST` : "No date yet"}{post.pillar && ` · ${post.pillar}`}</p>

@@ -1,4 +1,5 @@
 "use client";
+import { ChannelLogo } from "@/components/ChannelLogo";
 import { useEffect, useState } from "react";
 import { PostEditor } from "@/components/PostEditor";
 import { api } from "@/lib/api";
@@ -100,7 +101,7 @@ export default function Studio() {
           <div>
             <div className="mb-1 font-medium">Channels <span className="font-normal text-stone-500">(pick at least one)</span></div>
             {CHANNEL_IDS.map((c) => (
-              <label key={c} className="mr-4 inline-flex min-h-9 items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-[var(--color-brand)]" checked={channels.includes(c)} onChange={() => toggle(c)} />{CHANNELS[c].label}</label>
+              <label key={c} className="mr-4 inline-flex min-h-9 items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-[var(--color-brand)]" checked={channels.includes(c)} onChange={() => toggle(c)} /><ChannelLogo channel={c} />{CHANNELS[c].label}</label>
             ))}
           </div>
           <div>

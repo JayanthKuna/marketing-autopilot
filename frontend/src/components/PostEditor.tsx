@@ -1,4 +1,5 @@
 "use client";
+import { ChannelTag } from "./ChannelLogo";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
@@ -98,7 +99,7 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
   return (
     <div className="card space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded bg-stone-800 px-2 py-0.5 text-xs font-semibold text-white">{CHANNELS[post.channel].label}</span>
+        <ChannelTag channel={post.channel} />
         <StatusBadge status={post.status} />
         {post.auto_approved && <span className="rounded bg-violet-100 px-2 py-0.5 text-xs text-violet-800">auto-approved</span>}
         {post.pillar && <span className="text-xs text-stone-500">{post.pillar}</span>}

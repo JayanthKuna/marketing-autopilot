@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ChannelLogo } from "@/components/ChannelLogo";
 import { api } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
 import type { Channel } from "@/types";
@@ -63,7 +64,7 @@ export function Insights({ data }: { data: InsightData }) {
         {data.top_posts.length === 0 && <p className="text-xs text-stone-500">Publish a post to see how it does.</p>}
         <ul className="space-y-1 text-sm">
           {data.top_posts.map((p) => (
-            <li key={p.id} className="flex flex-wrap gap-2"><span>{CHANNELS[p.channel].icon}</span><span className="min-w-0 flex-1 truncate">{p.subject ?? p.body}</span>
+            <li key={p.id} className="flex flex-wrap gap-2"><ChannelLogo channel={p.channel} /><span className="min-w-0 flex-1 truncate">{p.subject ?? p.body}</span>
               <span className="text-xs text-stone-600">{describe(p.metrics)}</span></li>
           ))}
         </ul>

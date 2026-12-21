@@ -1,7 +1,7 @@
 "use client";
+import { ChannelLogo, ChannelTag } from "@/components/ChannelLogo";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { CHANNELS } from "@/lib/channels";
 import type { Channel } from "@/types";
 
 interface Month {
@@ -30,7 +30,7 @@ export function MonthGlance({ month, refresh }: { month: string; refresh: number
           <div className="space-y-2">
             {data.channels.map((c) => (
               <div key={c.channel}>
-                <div className="flex justify-between gap-2"><span>{CHANNELS[c.channel].label}</span><span className="text-xs text-stone-500">{c.published} published · {c.planned} planned · goal {c.target}</span></div>
+                <div className="flex justify-between gap-2"><ChannelTag channel={c.channel} /><span className="text-xs text-stone-500">{c.published} published · {c.planned} planned · goal {c.target}</span></div>
                 <div className="flex h-2 gap-0.5 overflow-hidden rounded bg-stone-100" title={`${c.published} published, ${c.planned} planned, ${c.suggested} suggested`}>
                   <div className="bg-brand" style={{ width: `${Math.min(100, (c.published / (c.target || 1)) * 100)}%` }} />
                   <div className="bg-amber-300" style={{ width: `${Math.min(100, (c.planned / (c.target || 1)) * 100)}%` }} />
@@ -54,7 +54,7 @@ export function MonthGlance({ month, refresh }: { month: string; refresh: number
             <div>
               <h3 className="text-xs font-semibold text-stone-500">Top posts</h3>
               {data.top.length === 0 && <p className="text-xs text-stone-500">Appears once published posts get clicks or reactions.</p>}
-              <ol className="list-decimal pl-4">{data.top.map((p) => <li key={p.id} className="truncate">{CHANNELS[p.channel].icon} {p.title}</li>)}</ol>
+              <ol className="list-decimal pl-4">{data.top.map((p) => <li key={p.id} className="truncate"><ChannelLogo channel={p.channel} size={14} /> {p.title}</li>)}</ol>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 "use client";
+import { ChannelLogo } from "./ChannelLogo";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
@@ -21,7 +22,7 @@ export function SlotCard({ slot, onClose, onChanged, onWritten }: { slot: Slot; 
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
       <div role="dialog" aria-label="Suggested post" className="w-full max-w-md rounded-xl bg-white p-5 text-sm shadow-lg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between text-xs text-stone-500">
-          <span>{CHANNELS[slot.channel].icon} {CHANNELS[slot.channel].label} · {fmtDateTime(slot.when)} IST</span>
+          <span className="inline-flex items-center gap-1.5"><ChannelLogo channel={slot.channel} />{CHANNELS[slot.channel].label} · {fmtDateTime(slot.when)} IST</span>
           <button aria-label="Close" onClick={onClose}>✕</button>
         </div>
         <h3 className="mt-2 text-base font-semibold">{slot.topic}</h3>

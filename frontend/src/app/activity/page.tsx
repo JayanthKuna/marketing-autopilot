@@ -1,10 +1,10 @@
 "use client";
+import { ChannelTag } from "@/components/ChannelLogo";
 import { useCallback, useEffect, useState } from "react";
 import { Insights, type InsightData } from "@/components/Insights";
 import { MetricsForm } from "@/components/MetricsForm";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api } from "@/lib/api";
-import { CHANNELS } from "@/lib/channels";
 import { fmtDateTime } from "@/lib/time";
 import type { Alert, Attempt, Channel, Status } from "@/types";
 
@@ -47,7 +47,7 @@ export default function Activity() {
             {data.posts.map((p) => (
               <div key={p.id} className="card !p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-stone-800 px-2 py-0.5 text-xs font-semibold text-white">{CHANNELS[p.channel].label}</span>
+                  <ChannelTag channel={p.channel} className="text-sm" />
                   <StatusBadge status={p.status} />
                   <span className="min-w-[8rem] flex-1 truncate text-sm">{p.subject ?? p.body}</span>
                   <span className="text-xs text-stone-500">{p.published_at ? `published ${fmtDateTime(p.published_at)}` : `due ${fmtDateTime(p.scheduled_at)}`}</span>

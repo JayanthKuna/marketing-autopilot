@@ -1,4 +1,5 @@
 "use client";
+import { ChannelLogo } from "@/components/ChannelLogo";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { MonthGlance } from "@/components/MonthGlance";
@@ -206,7 +207,7 @@ function Strip({ title, posts, onOpen, empty }: { title: string; posts: Post[]; 
         {posts.slice(0, 6).map((p) => (
           <li key={p.id}>
             <button onClick={() => onOpen(p)} className="flex w-full items-center gap-2 text-left text-sm hover:bg-stone-50">
-              <span>{CHANNELS[p.channel].icon}</span>
+              <ChannelLogo channel={p.channel} size={14} />
               <span className="flex-1 truncate">{p.subject ?? p.body}</span>
               <StatusBadge status={p.status} />
             </button>
