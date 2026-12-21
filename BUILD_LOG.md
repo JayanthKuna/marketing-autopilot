@@ -3,6 +3,18 @@
 ## What was built
 Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supabase backend. Gemini writes posts for Telegram and email, a two-layer brand guardrail checks them, and a database-backed scheduler publishes via the official Telegram Bot API and Brevo.
 
+## Integrations: social APIs, OAuth, scheduling, LLM
+| Need | What we use | Auth |
+|---|---|---|
+| Telegram publishing and reactions | Telegram Bot API (`sendMessage`, `sendPhoto`, `getUpdates`, `getChatMemberCount`) | Bot token. No OAuth: a bot added as channel admin. |
+| LinkedIn publishing | LinkedIn "Share on LinkedIn" (`/v2/ugcPosts`, asset upload for pictures, `/v2/userinfo`) | **OAuth 2.0 authorization-code flow**, scopes `openid profile w_member_social`. Token stored server-side, 60 days, no refresh, expiry warning in the last 7 days. |
+| Email | Brevo transactional API and event webhooks (delivered, opened, clicked, bounced) | API key; webhooks protected by a secret token. |
+| Text (LLM) | Google Gemini: `gemini-3.5-flash-lite`, automatic fallback to `gemini-2.5-flash-lite` | API key. Writes drafts, rewrites, and judges brand rules. |
+| Pictures | Cloudflare Workers AI (Flux) for photos; Pillow for infographics | API token and account id. |
+| Scheduling | Database queue (`posts.scheduled_at`), APScheduler in the backend, cron-job.org ping every minute | Ping protected by a secret header. |
+
+No scraping and no automation of a logged-in browser anywhere; official APIs only.
+
 ## Tech stack and why
 | Part | Choice | Why |
 |---|---|---|
@@ -18,7 +30,7 @@ Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supab
 Rule applied throughout: free tier first, official APIs only, and the simplest part that does the job.
 
 ## Key decisions
-1. **Channels: Telegram + email (Brevo).** Both are free, need no app review, and official APIs. LinkedIn/Instagram need app review and expiring OAuth tokens, too slow for a tiny team. The channel registry (`backend/app/channels.py`) has a `publishable` flag so more channels can be added.
+1. **Channels: Telegram + email (Brevo) first, then LinkedIn.** Telegram and Brevo are free, need no app review and have official APIs, so they came first. LinkedIn was added through its self-serve product (OAuth, personal profile). Instagram and LinkedIn Company Pages need app review, too slow for a one-day build. The channel registry (`backend/app/channels.py`) has a `publishable` flag so more channels can be added.
 2. **The database is the queue.** `posts.scheduled_at` + status. A worker ticks every 30s in-process and also via `POST /internal/tick` from cron-job.org (keeps Render's free tier awake). Nothing depends on the browser.
 3. **No double posting.** `claim_due_posts()` (`supabase/schema.sql`) uses `FOR UPDATE SKIP LOCKED`, so concurrent ticks never claim the same post. Email sends carry a Brevo idempotency key that stays the same across attempts (Brevo keeps keys 30 min). Any timeout after a request was sent, on either channel, goes to `needs_review` instead of being retried. Telegram has no idempotency key, so a post whose worker died mid-send becomes `needs_review` and is never auto-resent; the founder checks the channel and clicks Mark published or Retry.
 4. **Failure handling.** `classify_http` splits errors: 429/5xx/connection failures are transient (retry at 1, 5, 15 min, honouring `retry_after`); 4xx (revoked token, bad chat id, bad content) are permanent and fail at once. Every final failure alerts the founder by Telegram DM and email, shows a red banner, and appears in Activity with a Retry button. Posts overdue by more than 2 hours go to `missed` instead of posting stale content. A manual Retry is a single attempt (no auto-backoff).

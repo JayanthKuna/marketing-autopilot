@@ -32,6 +32,16 @@ An end-to-end marketing operations app for a six-person millet-snack startup in 
 | [STOREFRONT_NOTES.md](STOREFRONT_NOTES.md) | The demo shop at `/shop` and why it exists. |
 | [brief.md](brief.md) | The original assignment. |
 
+## Integrations
+| Need | What we use | Auth |
+|---|---|---|
+| Telegram publishing and reactions | Telegram Bot API (`sendMessage`, `sendPhoto`, `getUpdates`, `getChatMemberCount`) | Bot token. No OAuth: a bot added as channel admin. |
+| LinkedIn publishing | LinkedIn "Share on LinkedIn" (`/v2/ugcPosts`, asset upload for pictures, `/v2/userinfo`) | **OAuth 2.0 authorization-code flow**, scopes `openid profile w_member_social`. Token stored server-side, 60 days, no refresh, expiry warning in the last 7 days. |
+| Email | Brevo transactional API and event webhooks (delivered, opened, clicked, bounced) | API key; webhooks protected by a secret token. |
+| Text (LLM) | Google Gemini: `gemini-3.5-flash-lite`, automatic fallback to `gemini-2.5-flash-lite` | API key. Writes drafts, rewrites, and judges brand rules. |
+| Pictures | Cloudflare Workers AI (Flux) for photos; Pillow for infographics | API token and account id. |
+| Scheduling | Database queue (`posts.scheduled_at`), APScheduler in the backend, cron-job.org ping every minute | Ping protected by a secret header. |
+
 ## Stack
 FastAPI and APScheduler, Supabase (Postgres and Storage), Next.js 16 with React 19 and Tailwind, Gemini (text, with automatic fallback to a second model), Cloudflare Workers AI (photos), Pillow (infographics), Brevo (email), Telegram Bot API, LinkedIn "Share on LinkedIn". Hosted free on Render and Vercel, with cron-job.org as the scheduler ping.
 
