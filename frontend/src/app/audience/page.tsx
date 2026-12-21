@@ -17,7 +17,7 @@ export default function Audience() {
     setBusy(true); setErr("");
     try { await fn(); load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
-  const max = list?.max ?? 5;
+  const max = list?.max ?? 10;
   const active = list?.items.filter((s) => s.active).length ?? 0;
   const full = !!list && active >= max;
 

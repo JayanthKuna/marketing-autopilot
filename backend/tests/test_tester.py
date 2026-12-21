@@ -14,15 +14,15 @@ def db(monkeypatch):
     return db
 
 
-def test_list_holds_five_and_masks_addresses(db):
-    for n in range(5):
+def test_list_holds_ten_and_masks_addresses(db):
+    for n in range(router.MAX_SUBSCRIBERS):
         router.add_sub(router.SubIn(email=f"person{n}@example.com"))
     with pytest.raises(HTTPException) as e:
-        router.add_sub(router.SubIn(email="sixth@example.com"))
+        router.add_sub(router.SubIn(email="eleventh@example.com"))
     assert e.value.status_code == 409
     router.add_sub(router.SubIn(email="person0@example.com"))  # already on the list
     out = router.subs()
-    assert len(out["items"]) == 5 and out["items"][0]["email"] == "pe*****@example.com"
+    assert len(out["items"]) == 10 and out["items"][0]["email"] == "pe*****@example.com"
 
 
 @pytest.mark.parametrize("email", ["nobody", "a@b", "a@b.com, c@d.com"])

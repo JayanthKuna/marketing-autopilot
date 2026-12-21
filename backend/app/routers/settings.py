@@ -80,7 +80,7 @@ class SubIn(BaseModel):
     name: str | None = None
 
 
-MAX_SUBSCRIBERS = 5   # test list
+MAX_SUBSCRIBERS = 10   # test list
 EMAIL = re.compile(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]{2,}")
 
 

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..config import get_settings
 from ..db import get_db
-from . import alerts, guardrails, simulate
+from . import alerts, guardrails, members, simulate
 from .publishers.base import PublishError, Publisher
 from .publishers.email import EmailPublisher
 from .publishers.linkedin import LinkedInPublisher
@@ -116,4 +116,5 @@ def tick(db=None) -> dict:
     missed = mark_missed(db)
     claimed = db.rpc("claim_due_posts", {"batch_size": 5, "stale_minutes": s.stale_lock_minutes}).execute().data or []
     results = [process(db, p) for p in claimed]
+    members.maybe_sync(db)  # persisted gate (about every 10 minutes), fail-soft, 5 s timeout
     return {"missed": missed, "claimed": len(claimed), "results": results}

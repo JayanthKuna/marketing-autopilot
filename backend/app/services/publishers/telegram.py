@@ -25,10 +25,10 @@ def send_message(chat_id: str, text: str, parse_html: bool = True) -> dict:
     return _call("sendMessage", payload)
 
 
-def _call(method: str, payload: dict) -> dict:
+def _call(method: str, payload: dict, timeout: float = 20) -> dict:
     s = get_settings()
     try:
-        r = httpx.post(f"{API}/bot{s.telegram_bot_token}/{method}", json=payload, timeout=20)
+        r = httpx.post(f"{API}/bot{s.telegram_bot_token}/{method}", json=payload, timeout=timeout)
     except httpx.HTTPError as e:
         raise network_error(e) from None  # from None: the URL holds the bot token
     try:
@@ -63,4 +63,4 @@ class TelegramPublisher(Publisher):
 
 def member_count() -> int:
     s = get_settings()
-    return int(_call("getChatMemberCount", {"chat_id": s.telegram_channel_id}))
+    return int(_call("getChatMemberCount", {"chat_id": s.telegram_channel_id}, timeout=5))

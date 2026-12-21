@@ -71,7 +71,10 @@ The planner places a pillar only on the channels `content_pillars.csv` lists for
   - *What we use instead:* tracked link clicks work on every channel and need no permission, so clicks carry the score. Typed-in numbers still count, and the Insights page labels small samples as early signs.
   - *A real version would need:* LinkedIn partner approval for the read permission, and for Telegram a published-channel analytics route (for example the admin's own Telegram statistics) or an approved data partner.
 - **Score used to rank posts:** 3 x clicks + 2 x (reactions, likes, comments, shares) + 1 x email opens. Views are left out because they would swamp the rest. Small samples are labelled as early signs.
-- **Telegram members are read once a day,** on purpose: it changes slowly and we avoid needless API calls. Telegram gives only the count, not who the members are, and the count includes the bot and admins.
+- **Telegram members (changed in version 3.0):** first read once a day to save API calls. That hid joins and leaves for up to a day, so the count is now synced about every 10 minutes from the scheduler tick (a time saved in the database, so it survives restarts), plus on a join or leave, plus a "Refresh metrics" button (45 second cooldown). One cheap call, about 144 a day at most.
+  - *Real number, no arithmetic:* every sync calls `getChatMemberCount` and overwrites today's row (one row per channel per Indian-time day in `member_counts`), so history stays one point a day. We never add or subtract 1 per event.
+  - *No webhook:* we read Telegram updates by polling, and a webhook would switch that off, so the poll also asks for `chat_member` updates next to the existing reaction updates.
+  - Telegram gives only the count, not who the members are, and the count includes the bot and admins.
 
 ## Customer reviews: link check deliberately not built
 - **Rule:** `brand_voice.md` bars customer names, photos or reviews without written permission, so anything that reads as a review is held. The writer is told never to produce one.

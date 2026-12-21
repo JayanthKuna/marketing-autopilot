@@ -20,15 +20,6 @@ def _safe_tick():
         log.exception("tick failed")
 
 
-def _snapshot_subscribers():
-    try:
-        from .db import get_db
-        from .services.publishers import telegram
-        get_db().table("metrics_events").insert({"type": "subscribers", "value": telegram.member_count()}).execute()
-    except Exception:
-        log.exception("subscriber snapshot failed")
-
-
 def _warn_linkedin_expiry():
     try:
         from .db import get_db
@@ -67,7 +58,6 @@ async def lifespan(app: FastAPI):
     sched = BackgroundScheduler(timezone="UTC")
     if s.enable_worker:
         sched.add_job(_safe_tick, "interval", seconds=s.tick_seconds, max_instances=1, coalesce=True, id="tick")
-        sched.add_job(_snapshot_subscribers, "cron", hour=0, minute=30, id="subs")
         sched.add_job(_poll_reactions, "interval", minutes=5, max_instances=1, coalesce=True, id="reactions")
         sched.add_job(_warn_linkedin_expiry, "cron", hour=3, minute=30, id="linkedin_expiry")
         sched.add_job(_daily_plan, "cron", hour=0, minute=45, id="plan")  # 06:15 IST

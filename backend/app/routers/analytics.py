@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from ..channels import CHANNELS
 from ..db import get_db
-from ..services import brand_context, campaigns, metrics, slots
+from ..services import brand_context, campaigns, members, metrics, slots
 
 router = APIRouter()
 
@@ -94,7 +94,19 @@ def insights():
         "by_pillar": by_pillar,
         "takeaway": _takeaway(by_pillar),
         "subscribers": metrics.member_history(db),
+        "members": members.current(db),
     }
+
+
+@router.post("/telegram/members/refresh")
+def refresh_members():
+    """Re-read the Telegram member count now. Within 45 s of the last read the stored number is returned instead."""
+    db = get_db()
+    try:
+        return members.sync(db, members.COOLDOWN_S)
+    except Exception as e:
+        last = members.current(db)
+        return {**(last or {"value": None, "last_member_sync_at": None}), "cached": True, "error": str(e)[:150]}
 
 
 @router.get("/month")

@@ -33,7 +33,7 @@ export default function Tester() {
       <section className="space-y-1 rounded-xl border border-stone-200 bg-white p-4">
         <h2 className="font-semibold">2. Try the flow</h2>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Add your email in <Link className="underline" href="/audience">Audience</Link> (5 places).</li>
+          <li>Add your email in <Link className="underline" href="/audience">Audience</Link> (10 places).</li>
           <li>In the <Link className="underline" href="/studio">Studio</Link>, add your own topic and generate for two channels.</li>
           <li>Approve and schedule both for 10 minutes later, then close the browser.</li>
           <li>Check Telegram and your inbox, then <Link className="underline" href="/activity">Activity</Link>.</li>

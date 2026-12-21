@@ -2,7 +2,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.routers import analytics
-from app.services import metrics, reactions
+from app.services import members, metrics, reactions
 from tests.fakedb import FakeDB
 
 
@@ -48,10 +48,35 @@ def test_clicks_rank_above_views():
     assert metrics.score(m["b"]) > metrics.score(m["a"])
 
 
-def test_members_are_read_only_once_a_day(monkeypatch):
+def _tg(monkeypatch, values):
     calls = []
-    monkeypatch.setattr(metrics.telegram, "member_count", lambda: calls.append(1) or 12)
+    monkeypatch.setattr(members.telegram, "member_count", lambda: calls.append(1) or values[min(len(calls), len(values)) - 1])
+    return calls
+
+
+def test_member_sync_waits_between_background_reads(monkeypatch):
+    calls = _tg(monkeypatch, [12, 13])
     db = FakeDB()
-    assert metrics.member_history(db)[-1]["value"] == 12
-    metrics.member_history(db)
+    assert members.sync(db)["value"] == 12
+    assert members.sync(db)["cached"] is True
     assert len(calls) == 1
+    assert metrics.member_history(db)[-1]["value"] == 12
+
+
+def test_refresh_cooldown_and_one_row_per_day(monkeypatch):
+    calls = _tg(monkeypatch, [12, 13])
+    db = FakeDB()
+    members.sync(db, members.COOLDOWN_S)
+    assert members.sync(db, members.COOLDOWN_S)["cached"] is True      # inside the cooldown: stored number
+    db.tables["member_counts"][0]["synced_at"] = "2020-01-01T00:00:00+00:00"
+    db.tables["member_counts"][0]["day"] = members.campaigns.ist_date(members.datetime.now(members.timezone.utc)).isoformat()
+    assert members.sync(db, members.COOLDOWN_S)["value"] == 13        # after it: read again
+    assert len(db.tables["member_counts"]) == 1                      # today's row was overwritten
+    assert len(calls) == 2
+
+
+def test_member_sync_failure_is_soft(monkeypatch):
+    def boom():
+        raise RuntimeError("telegram down")
+    monkeypatch.setattr(members.telegram, "member_count", boom)
+    members.maybe_sync(FakeDB())  # must not raise

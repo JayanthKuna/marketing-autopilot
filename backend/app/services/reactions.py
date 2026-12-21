@@ -3,7 +3,7 @@ The position in the update queue is kept in `connections` to avoid another datab
 from __future__ import annotations
 
 from ..config import get_settings
-from . import metrics
+from . import members, metrics
 from .publishers import telegram
 
 KEY = "telegram_offset"
@@ -29,11 +29,14 @@ def apply(db, update: dict) -> bool:
 def poll(db) -> int:
     """Fetch new updates once. Returns how many posts changed."""
     row = db.table("connections").select("access_token").eq("provider", KEY).execute().data
-    params = {"allowed_updates": ["message_reaction_count"], "timeout": 0}
+    # chat_member is added to the existing type: a join or leave refreshes the real count (my_chat_member is not requested).
+    params = {"allowed_updates": ["message_reaction_count", "chat_member"], "timeout": 0}
     if row:
         params["offset"] = int(row[0]["access_token"])
     updates = telegram._call("getUpdates", params)
     changed = sum(apply(db, u) for u in updates)
+    if any(_is_our_channel(u["chat_member"].get("chat", {})) for u in updates if "chat_member" in u):
+        members.maybe_sync(db, members.COOLDOWN_S)
     if updates:
         db.table("connections").upsert({"provider": KEY, "access_token": str(updates[-1]["update_id"] + 1)}, on_conflict="provider").execute()
     return changed

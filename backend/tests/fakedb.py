@@ -27,7 +27,8 @@ class Q:
             rows.append(row)
             return type("R", (), {"data": [row]})
         if self.op == "upsert":
-            found = [r for r in rows if r.get(self.key) == self.payload[self.key]]
+            keys = self.key.split(",")
+            found = [r for r in rows if all(r.get(k) == self.payload[k] for k in keys)]
             for r in found:
                 r.update(self.payload)
             if not found:

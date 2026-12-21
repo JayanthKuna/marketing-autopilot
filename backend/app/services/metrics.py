@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import logging
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
 
-from . import campaigns
-from .publishers import telegram
+from ..config import get_settings
+from . import campaigns, members
 
 log = logging.getLogger("autopilot")
 
@@ -33,15 +32,16 @@ def set_total(db, post_id: str, kind: str, value: int, meta: dict | None = None)
 
 
 def member_history(db) -> list[dict]:
-    """Telegram member count, one reading a day. Takes today's if the nightly job missed it (server asleep)."""
-    rows = db.table("metrics_events").select("ts,value").eq("type", "subscribers").order("ts", desc=True).limit(200).execute().data
-    rows = sorted(rows, key=lambda r: r["ts"])
-    now = datetime.now(timezone.utc)
-    if not rows or campaigns.ist_date(rows[-1]["ts"]) < campaigns.ist_date(now):
-        try:
-            row = {"type": "subscribers", "value": telegram.member_count(), "ts": now.isoformat()}
-            db.table("metrics_events").insert(row).execute()
-            rows.append(row)
-        except Exception:  # keep showing the last known number
-            log.warning("could not read the Telegram member count")
-    return [{"ts": r["ts"], "value": int(r["value"])} for r in rows]
+    """Telegram member count, one reading per IST day (the newest that day). Older readings come from before member_counts existed."""
+    members.maybe_sync(db)
+    by_day: dict = {}
+    legacy = db.table("metrics_events").select("ts,value").eq("type", "subscribers").order("ts", desc=True).limit(200).execute().data
+    for r in sorted(legacy, key=lambda r: r["ts"]):
+        by_day[campaigns.ist_date(r["ts"])] = {"ts": r["ts"], "value": int(r["value"])}
+    try:
+        rows = db.table("member_counts").select("*").eq("chat_id", get_settings().telegram_channel_id).order("day", desc=True).limit(200).execute().data
+    except Exception:  # 003_members.sql not run yet
+        rows = []
+    for r in sorted(rows, key=lambda r: r["synced_at"]):
+        by_day[campaigns.ist_date(r["synced_at"])] = {"ts": r["synced_at"], "value": int(r["value"])}
+    return [by_day[d] for d in sorted(by_day)]

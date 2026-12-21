@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { api } from "@/lib/api";
 import { CHANNELS } from "@/lib/channels";
 import type { Channel } from "@/types";
 
@@ -8,7 +10,9 @@ export interface InsightData {
   pillar_mix: { pillar: string; actual: number; target: number; count: number }[];
   top_posts: Ranked[]; by_channel: Group[]; by_pillar: Group[];
   subscribers: { ts: string; value: number }[];
+  members?: MemberInfo | null;
 }
+interface MemberInfo { value: number | null; last_member_sync_at: string | null; cached?: boolean; error?: string }
 const NAMES: Record<string, string> = { link_click: "link clicks", clicked: "email clicks", opened: "opens", delivered: "delivered", bounced: "bounced", reactions: "reactions", views: "views", likes: "likes", comments: "comments", shares: "shares" };
 const one = (v: number, name: string) => `${v} ${v === 1 && !["delivered", "bounced"].includes(name) ? name.replace(/s$/, "") : name}`;
 const describe = (m: Record<string, number>) => Object.entries(m).filter(([k]) => NAMES[k]).map(([k, v]) => one(v, NAMES[k])).join(" · ") || "no activity yet";
@@ -16,7 +20,11 @@ const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { da
 
 export function Insights({ data }: { data: InsightData }) {
   const t = data.totals;
-  const members = data.subscribers.at(-1);
+  const [live, setLive] = useState<MemberInfo | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const info = live ?? data.members ?? null;
+  const refresh = async () => { setRefreshing(true); try { setLive(await api<MemberInfo>("/telegram/members/refresh", { method: "POST", body: {} })); } finally { setRefreshing(false); } };
+  const members = info?.value != null ? { ts: info.last_member_sync_at ?? "", value: info.value } : data.subscribers.at(-1);
   // compare with the newest reading that is at least a week older, else the first one
   const weekAgo = members && ([...data.subscribers].reverse().find((s) => +new Date(members.ts) - +new Date(s.ts) >= 7 * 86400000) ?? data.subscribers[0]);
   const change = members && weekAgo && weekAgo.ts !== members.ts ? members.value - weekAgo.value : null;
@@ -26,8 +34,15 @@ export function Insights({ data }: { data: InsightData }) {
       <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">{data.takeaway}</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Published" value={data.counts.published ?? 0} note={`${data.counts.scheduled ?? 0} scheduled`} />
-        <Stat label="Telegram members" value={members?.value ?? "–"}
-          note={!members ? "No reading yet" : `${change === null ? "First reading" : `${change >= 0 ? "+" : ""}${change} since ${shortDay(weekAgo!.ts)}`} · as of ${shortDay(members.ts)}`} />
+        <div className="rounded-xl border bg-white p-3">
+          <div className="text-xs text-stone-500">Telegram members</div>
+          <div className="text-2xl font-bold">{members?.value ?? "–"}</div>
+          <div className="text-xs text-stone-500">{!members ? "No reading yet" : `${change === null ? "First reading" : `${change >= 0 ? "+" : ""}${change} since ${shortDay(weekAgo!.ts)}`} · updated ${info?.last_member_sync_at ? new Date(info.last_member_sync_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : shortDay(members.ts)} IST`}</div>
+          <button className="btn-secondary mt-2 !px-2 !py-1 !text-xs" disabled={refreshing} onClick={refresh}>{refreshing ? "Refreshing…" : "Refresh metrics"}</button>
+          {live?.cached && !live.error && <div className="mt-1 text-xs text-stone-500">Already up to date (checked under a minute ago).</div>}
+          {live?.error && <div role="alert" className="mt-1 text-xs text-red-700">Telegram did not answer; showing the last saved number.</div>}
+          <div className="mt-1 text-[11px] leading-tight text-stone-400">Total from Telegram&apos;s member count: includes admins and the bot.</div>
+        </div>
         <Stat label="Link clicks" value={t.link_click ?? 0} note="all channels" />
         <Stat label="Telegram reactions" value={t.reactions ?? 0} note="updated every few minutes" />
         <Stat label="Email opened" value={t.opened ?? 0} note={`${t.delivered ?? 0} delivered · approximate`} />
