@@ -39,6 +39,7 @@ function Calendar() {
   const [hidden, setHidden] = useState<Channel[]>([]);
   const [status, setStatus] = useState("");
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  // campaign markers are optional: ignore a failed load
   useEffect(() => { api<Campaign[]>("/campaigns").then(setCampaigns).catch(() => {}); }, []);
   const [weeks, setWeeks] = useState(2);
   const [slots, setSlots] = useState<Slot[]>([]);

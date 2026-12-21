@@ -2,6 +2,7 @@
 import { ChannelTag } from "./ChannelLogo";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { useRewriteLimit } from "@/lib/useRewriteLimit";
 import { CHANNELS } from "@/lib/channels";
 import { fmtDateTime, inMinutes, istInputToIso, toIstInput, tomorrowAt } from "@/lib/time";
 import type { Flag, Post } from "@/types";
@@ -12,7 +13,6 @@ import { WheelPicker } from "./WheelPicker";
 import { GuardrailPanel } from "./GuardrailPanel";
 import { StatusBadge } from "./StatusBadge";
 
-const MAX_REWRITES = 2;
 const LOCKED = ["publishing", "published"];
 
 export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Post; onChange?: (p: Post | null) => void; defaultWhen?: string }) {
@@ -37,7 +37,7 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
     if (!dirty) return;
     const t = setTimeout(() => {
       api<{ hard: Flag[] }>("/check-text", { body: { channel: post.channel, subject: subject || null, body, hashtags: tags.split(/\s+/).filter(Boolean) } })
-        .then((r) => setLive(r.hard)).catch(() => {});
+        .then((r) => setLive(r.hard)).catch(() => {}); // live check is a convenience; the server re-checks on approve
     }, 500);
     return () => clearTimeout(t);
   }, [dirty, subject, body, tags, post.channel]);
@@ -73,16 +73,11 @@ export function PostEditor({ post: initial, onChange, defaultWhen }: { post: Pos
       update(await api<Post>(`/posts/${post.id}/${path}`, { method: "POST", body: payload ?? {} }));
     }, path === "schedule" ? "Checking guardrails, then scheduling…" : path === "publish-now" ? "Checking guardrails, then publishing…" : "Checking guardrails, then approving…");
   };
-  // Each post gets 2 AI rewrites (protects the shared Gemini quota). Counted in this browser, so it survives a reload.
-  const [used, setUsed] = useState(0);
-  const key = `mm-rewrites-${post.id}`;
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setUsed(Number(localStorage.getItem(key) ?? 0)); }, [key]);
-  const left = Math.max(0, MAX_REWRITES - used);
+  const { left, recordUse } = useRewriteLimit(post.id);
   const rewrite = (action: "fix" | "shorter" | "cheekier") => left === 0 ? setErr("You've used both AI rewrites for this post. Edit the text by hand.") : run(async () => {
     if (dirty) await persist();
     const next = await api<Post>(`/posts/${post.id}/rewrite`, { body: { action } });
-    localStorage.setItem(key, String(used + 1)); setUsed(used + 1);
+    recordUse();
     update(next);
     setBody(next.body); setSubject(next.subject ?? ""); setTags((next.hashtags ?? []).join(" "));
   }, "Rewriting the draft…");

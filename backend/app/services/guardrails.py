@@ -41,6 +41,7 @@ def _find(patterns: list[str], text: str) -> list[str]:
 
 
 def layer1(post: dict, product_names: list[str] | None = None) -> dict:
+    """Fast rule check (no AI): returns {hard, soft} flags for banned phrases, claims and channel limits."""
     ch = CHANNELS[post["channel"]]
     body = post.get("body") or ""
     subject = post.get("subject") or ""
@@ -170,6 +171,7 @@ def layer2(post: dict) -> dict:
 
 
 def check(post: dict, use_judge: bool = True) -> dict:
+    """Full guardrail report: rules first, then the AI judge only if no hard flag. ok is False when any hard flag exists."""
     l1 = layer1(post)
     hard = list(l1["hard"])
     soft = list(l1["soft"])

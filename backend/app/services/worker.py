@@ -21,10 +21,12 @@ def iso(dt: datetime) -> str:
 
 
 def backoff_minutes() -> list[int]:
+    """Retry delays in minutes from RETRY_BACKOFF_MINUTES, e.g. 1,5,15."""
     return [int(x) for x in get_settings().retry_backoff_minutes.split(",")]
 
 
 def get_publisher(channel: str, db) -> Publisher:
+    """The adapter for a channel: telegram, email (Brevo) or linkedin."""
     return {"telegram": TelegramPublisher(), "email": EmailPublisher(db), "linkedin": LinkedInPublisher(db)}[channel]
 
 
@@ -114,6 +116,7 @@ def tick(db=None) -> dict:
     db = db or get_db()
     s = get_settings()
     missed = mark_missed(db)
+    # claim_due_posts (supabase/schema.sql) uses FOR UPDATE SKIP LOCKED, so two overlapping ticks never take the same post.
     claimed = db.rpc("claim_due_posts", {"batch_size": 5, "stale_minutes": s.stale_lock_minutes}).execute().data or []
     results = [process(db, p) for p in claimed]
     members.maybe_sync(db)  # persisted gate (about every 10 minutes), fail-soft, 5 s timeout

@@ -1,3 +1,4 @@
+"""Telegram channel adapter: sends posts and reads the member count through the Bot API."""
 from __future__ import annotations
 
 import html

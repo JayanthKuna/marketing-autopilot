@@ -1,5 +1,4 @@
 """Tiny in-memory stand-in for the supabase client, enough for worker tests."""
-import itertools
 import uuid
 from datetime import datetime, timezone
 

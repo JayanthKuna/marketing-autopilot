@@ -15,6 +15,7 @@ def _is_our_channel(chat: dict) -> bool:
 
 
 def apply(db, update: dict) -> bool:
+    """Store a message_reaction_count update against the matching Telegram post. Returns True if a post changed."""
     event = update.get("message_reaction_count")
     if not event or not _is_our_channel(event.get("chat", {})):
         return False

@@ -10,7 +10,7 @@ export function Banner() {
   const onLogin = usePathname() === "/login";
   useEffect(() => {
     if (onLogin) return; // not signed in yet: asking for status would bounce back to /login forever
-    const load = () => api<StatusInfo>("/status").then(setInfo).catch(() => {});
+    const load = () => api<StatusInfo>("/status").then(setInfo).catch(() => {}); // the alert banner is optional: stay quiet if the server is asleep
     load();
     const t = setInterval(load, 20000);
     return () => clearInterval(t);

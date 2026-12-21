@@ -42,6 +42,8 @@ def _upload_image(image_url: str, owner: str, headers: dict) -> str:
 
 
 # Added at send time, after the draft passed the brand checks, so viewers can see these are test posts.
+# Appended here, at publish time, after the guardrails have already checked the body. Keeping it out of the
+# stored text means the brand-voice check never sees (or rewrites) the disclaimer.
 DEMO_FOOTER = "\n\n— Automated demo post via Marketing Autopilot (software engineering project)"
 
 

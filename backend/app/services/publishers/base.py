@@ -1,3 +1,4 @@
+"""Shared publisher types and helpers: the result object, error classes, and HTTP error classification."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

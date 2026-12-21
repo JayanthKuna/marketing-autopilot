@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
@@ -11,6 +12,8 @@ from urllib.parse import urlencode
 import httpx
 
 from ..config import get_settings
+
+log = logging.getLogger("autopilot")
 
 AUTHORIZE = "https://www.linkedin.com/oauth/v2/authorization"
 TOKEN = "https://www.linkedin.com/oauth/v2/accessToken"
@@ -104,7 +107,7 @@ def visibility(db) -> str:
         if rows and rows[0]["access_token"] in VISIBILITIES:
             return rows[0]["access_token"]
     except Exception:
-        pass
+        log.warning("could not read the saved LinkedIn visibility; using LINKEDIN_VISIBILITY")
     v = get_settings().linkedin_visibility.upper()
     return v if v in VISIBILITIES else "CONNECTIONS"
 

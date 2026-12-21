@@ -1,12 +1,17 @@
 """Founder failure notices. Tries Telegram DM and email; records each attempt in `alerts`."""
 from __future__ import annotations
 
+import logging
+
 from ..config import get_settings
 from .publishers import email as email_pub
 from .publishers import telegram as tg
 
+log = logging.getLogger("autopilot")
+
 
 def notify(db, kind: str, message: str, post_id: str | None = None) -> bool:
+    """Tell the founder about a problem. True if at least one of Telegram DM or email (ALERT_EMAIL) got through."""
     s = get_settings()
     any_ok = False
     if s.telegram_founder_chat_id and s.telegram_bot_token:
@@ -34,4 +39,4 @@ def _record(db, post_id, kind, message, via, ok):
     try:
         db.table("alerts").insert({"post_id": post_id, "kind": kind, "message": message[:1000], "sent_via": via, "ok": ok}).execute()
     except Exception:
-        pass
+        log.warning("could not record alert %s", kind)

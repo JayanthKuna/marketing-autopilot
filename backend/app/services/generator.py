@@ -4,7 +4,6 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from ..channels import CHANNELS
-from ..config import get_settings
 from . import brand_context, campaigns, guardrails, images, infographic, links, llm, planner
 from .publishers.base import has_image
 
@@ -86,6 +85,7 @@ def _products_text(topic_text: str, on: date) -> str:
 def generate_post(topic: dict, channel: str, image_mode: str = "none", feedback: str | None = None,
                   publish_at: datetime | str | None = None, notes: str | None = None,
                   avoid: list[str] | None = None, image_kind: str = "photo") -> dict:
+    """Write one draft for a topic and channel with Gemini. Returns a post row ready to insert (guardrails are run by the caller)."""
     ch = CHANNELS[channel]
     pillar = topic["pillar"]
     desc = next((p["description"] for p in brand_context.pillars() if p["pillar"] == pillar), "")
@@ -204,6 +204,7 @@ def _build(data: dict, topic: dict, channel: str, image_mode: str, prompt: str, 
 
 
 def risk_level(post: dict) -> str:
+    """"low" only for the three low-risk pillars with no offer wording or founder-to-confirm placeholder; otherwise "high"."""
     text = f"{post.get('subject') or ''} {post.get('body') or ''}"
     if post.get("pillar") not in LOW_RISK_PILLARS:
         return "high"
@@ -213,6 +214,7 @@ def risk_level(post: dict) -> str:
 
 
 def can_auto_approve(post: dict, settings: dict) -> bool:
+    """True only when the channel's auto-approve switch is on, the post is low risk, and the guardrail judge actually ran and passed."""
     flag = settings.get(f"auto_approve_{post['channel']}")
     rep = post.get("guardrail_report") or {}
     # A person should always see an AI picture before it goes out.
