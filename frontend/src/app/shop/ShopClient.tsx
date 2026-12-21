@@ -157,7 +157,7 @@ export function ShopClient({ data }: { data: ShopData }) {
             ))}
           </ul>
         ) : (
-          <p className="mm-empty">No reviews are published yet. We only share a review once the customer says yes in writing. Add rows to data/reviews.csv (reviewer, rating, text, permission=yes) and they appear here.</p>
+          <p className="mm-empty">No reviews yet. We only share a review once the customer says yes in writing.</p>
         )}
       </section>
 

@@ -1,0 +1,135 @@
+{
+ "products": [
+  {
+   "sku": "MM-RCH-01",
+   "name": "Ragi Chips Classic Salted",
+   "price_inr": "99",
+   "pack_size": "70 g",
+   "key_facts": "Baked; no maida; 5 g protein per pack",
+   "sweetened_with": "none"
+  },
+  {
+   "sku": "MM-JPF-02",
+   "name": "Masala Jowar Puffs",
+   "price_inr": "89",
+   "pack_size": "60 g",
+   "key_facts": "Puffed not fried; mild spice",
+   "sweetened_with": "none"
+  },
+  {
+   "sku": "MM-BCK-03",
+   "name": "Bajra Jaggery Cookies",
+   "price_inr": "179",
+   "pack_size": "150 g",
+   "key_facts": "Sweetened with jaggery; no refined sugar",
+   "sweetened_with": "jaggery"
+  },
+  {
+   "sku": "MM-FMX-04",
+   "name": "Foxtail Millet Breakfast Mix",
+   "price_inr": "249",
+   "pack_size": "300 g",
+   "key_facts": "Ready in 5 minutes; just add milk or curd",
+   "sweetened_with": "none"
+  },
+  {
+   "sku": "MM-RCC-05",
+   "name": "Ragi Choco Cookies (launching 15 Jan)",
+   "price_inr": "199",
+   "pack_size": "150 g",
+   "key_facts": "Dark chocolate; ragi flour; no maida",
+   "sweetened_with": "cane sugar"
+  },
+  {
+   "sku": "MM-MXN-06",
+   "name": "Millet Namkeen Mix",
+   "price_inr": "149",
+   "pack_size": "200 g",
+   "key_facts": "Roasted; tiffin-size packs inside",
+   "sweetened_with": "none"
+  },
+  {
+   "sku": "MM-KDS-07",
+   "name": "Kids Tiffin Pack (5 mini packs)",
+   "price_inr": "249",
+   "pack_size": "5 x 25 g",
+   "key_facts": "Assorted chips and puffs",
+   "sweetened_with": "none"
+  },
+  {
+   "sku": "MM-GFT-08",
+   "name": "Sankranti Gift Box",
+   "price_inr": "599",
+   "pack_size": "6 items",
+   "key_facts": "Seasonal; limited stock",
+   "sweetened_with": "jaggery"
+  }
+ ],
+ "recipes": [
+  {
+   "name": "Ragi porridge",
+   "steps": "Cook ragi flour with water on low heat and stir in warm milk and a little jaggery"
+  },
+  {
+   "name": "Jowar chivda",
+   "steps": "Dry roast puffed jowar with peanuts and curry leaves and a pinch of salt"
+  },
+  {
+   "name": "Foxtail millet lemon rice",
+   "steps": "Cook foxtail millet like rice then toss with mustard seeds and lemon juice"
+  },
+  {
+   "name": "Curd foxtail bowl",
+   "steps": "Stir the Foxtail Millet Breakfast Mix into curd and top with chopped fruit"
+  },
+  {
+   "name": "Bajra roti with jaggery",
+   "steps": "Roll warm bajra dough into rotis and serve with ghee and jaggery"
+  },
+  {
+   "name": "Chips chaat",
+   "steps": "Top Ragi Chips with chopped onion and tomato and coriander and a squeeze of lemon"
+  },
+  {
+   "name": "Tiffin puff mix",
+   "steps": "Toss Masala Jowar Puffs with roasted peanuts and pack it dry"
+  },
+  {
+   "name": "Cookie dip",
+   "steps": "Serve Bajra Jaggery Cookies with a small cup of warm chai"
+  }
+ ],
+ "pillars": [
+  {
+   "pillar": "Millet 101",
+   "description": "Simple food facts about millets and how they are grown and cooked",
+   "share_of_posts": "25%",
+   "best_channels": "Instagram; LinkedIn; Email"
+  },
+  {
+   "pillar": "Snack moments",
+   "description": "Where our snacks fit into real days: desk; tiffin; travel; movie night",
+   "share_of_posts": "25%",
+   "best_channels": "Instagram; WhatsApp"
+  },
+  {
+   "pillar": "Behind the scenes",
+   "description": "The team; the kitchen; packing; mistakes and fixes",
+   "share_of_posts": "20%",
+   "best_channels": "Instagram; LinkedIn"
+  },
+  {
+   "pillar": "Founder journey",
+   "description": "Startup lessons; numbers; decisions; failures",
+   "share_of_posts": "15%",
+   "best_channels": "LinkedIn"
+  },
+  {
+   "pillar": "Offers and launches",
+   "description": "New products; seasonal offers; restocks",
+   "share_of_posts": "15%",
+   "best_channels": "Instagram; Email; WhatsApp"
+  }
+ ],
+ "reviews": []
+}

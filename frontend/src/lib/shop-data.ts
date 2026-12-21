@@ -1,8 +1,7 @@
-// Read-only loader for the demo storefront. Reads the CSVs in data/ (and the
-// recipes file the backend already ships) at request/build time. Every column
-// is optional: a missing file or column gives an empty list, never a crash.
-import { readFileSync } from "node:fs";
-import path from "node:path";
+// Loader for the demo storefront. It uses a bundled snapshot of the Millet Mama sheets
+// (src/data/shop-snapshot.json, copied from data/*.csv and the recipes file) so the shop
+// has no runtime link to other folders. Every column is optional: a missing one is skipped.
+import snapshot from "@/data/shop-snapshot.json";
 
 export type Grain = "ragi" | "jowar" | "bajra" | "foxtail" | "mixed";
 
@@ -15,35 +14,7 @@ export type Review = { name: string; rating: number | null; text: string };
 export type Offer = { title: string; detail: string; sku: string };
 export type ShopData = { products: Product[]; recipes: Recipe[]; reviews: Review[]; offers: Offer[]; lines: string[]; loadedFrom: string[] };
 
-function parseCsv(text: string): Record<string, string>[] {
-  const rows: string[][] = [];
-  let row: string[] = [], cell = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-    else if (c === '"') q = true;
-    else if (c === ",") { row.push(cell); cell = ""; }
-    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
-    else cell += c;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  const [head, ...body] = rows.filter((r) => r.some((x) => x.trim()));
-  if (!head) return [];
-  const keys = head.map((h) => h.trim().toLowerCase());
-  return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? "").trim()])));
-}
-
-// `next dev` / `next build` run from frontend/, so data/ is one level up.
-function readCsv(candidates: string[], loaded: string[]): Record<string, string>[] {
-  for (const rel of candidates) {
-    try {
-      const rows = parseCsv(readFileSync(path.join(process.cwd(), rel), "utf8"));
-      loaded.push(rel.replace(/^(\.\.\/)+/, ""));
-      return rows;
-    } catch { /* try the next location */ }
-  }
-  return [];
-}
+type Row = Record<string, string>;
 
 function grainOf(name: string): Grain {
   const n = name.toLowerCase();
@@ -51,10 +22,11 @@ function grainOf(name: string): Grain {
 }
 
 export function loadShop(): ShopData {
-  const loadedFrom: string[] = [];
+  const loadedFrom = ["bundled snapshot"];
+  const snap = snapshot as unknown as Record<string, Row[]>;
   const split = (s?: string) => (s ?? "").split(";").map((x) => x.trim()).filter(Boolean);
 
-  const products: Product[] = readCsv(["../data/products.csv", "data/products.csv"], loadedFrom)
+  const products: Product[] = (snap.products ?? [])
     .filter((r) => r.name)
     .map((r) => {
       const launching = /\(launching ([^)]+)\)/i.exec(r.name);
@@ -69,7 +41,7 @@ export function loadShop(): ShopData {
       };
     });
 
-  const recipes: Recipe[] = readCsv(["../backend/app/supplement/recipes.csv", "../data/recipes.csv"], loadedFrom)
+  const recipes: Recipe[] = (snap.recipes ?? [])
     .filter((r) => r.name)
     .map((r) => {
       const steps = (r.steps ?? "").split(/\s+(?:and then|then)\s+|\.\s+/i).map((s) => s.trim()).filter(Boolean);
@@ -80,7 +52,7 @@ export function loadShop(): ShopData {
     });
 
   // Reviews are only shown when a row says permission=yes: brand rule, see STOREFRONT_NOTES.md.
-  const reviews: Review[] = readCsv(["../data/reviews.csv"], loadedFrom)
+  const reviews: Review[] = (snap.reviews ?? [])
     .filter((r) => r.text && /^(yes|true|y)$/i.test(r.permission ?? ""))
     .map((r) => ({ name: r.reviewer || r.name || "A customer", rating: Number(r.rating) || null, text: r.text }));
 
@@ -90,6 +62,6 @@ export function loadShop(): ShopData {
     detail: p.upcoming ? "Be first in line for the new batch." : "Limited stock, once it's gone it's gone.",
   }));
 
-  const lines = readCsv(["../data/content_pillars.csv"], loadedFrom).map((r) => r.pillar).filter(Boolean);
+  const lines = (snap.pillars ?? []).map((r) => r.pillar).filter(Boolean);
   return { products, recipes, reviews, offers, lines, loadedFrom };
 }
