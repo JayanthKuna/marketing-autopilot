@@ -27,17 +27,17 @@ export function MonthGlance({ month, refresh }: { month: string; refresh: number
       </button>
       {open && (
         <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="space-y-2">
+          <div className="space-y-4">
             {data.channels.map((c) => (
               <div key={c.channel}>
-                <div className="flex justify-between gap-2"><ChannelTag channel={c.channel} /><span className="text-xs text-stone-500">{c.published} published · {c.planned} planned · goal {c.target}</span></div>
-                <div className="flex h-2 gap-0.5 overflow-hidden rounded bg-stone-100" title={`${c.published} published, ${c.planned} planned, ${c.suggested} suggested`}>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><ChannelTag channel={c.channel} /><span className="text-xs text-stone-500">{c.published} published · {c.planned} planned · goal {c.target}</span></div>
+                <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-stone-100" title={`${c.published} published, ${c.planned} planned, ${c.suggested} suggested`}>
                   <div className="bg-brand" style={{ width: `${Math.min(100, (c.published / (c.target || 1)) * 100)}%` }} />
                   <div className="bg-amber-300" style={{ width: `${Math.min(100, (c.planned / (c.target || 1)) * 100)}%` }} />
                 </div>
               </div>
             ))}
-            <p className="text-xs text-stone-500">Dark = published, light = planned.</p>
+            <p className="pt-1 text-xs text-stone-500">Dark = published, light = planned.</p>
           </div>
           <div className="space-y-1">
             <h3 className="text-xs font-semibold text-stone-500">Pillar mix (goal)</h3>
