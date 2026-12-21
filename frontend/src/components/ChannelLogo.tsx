@@ -20,7 +20,7 @@ export function ChannelLogo({ channel, size = 20 }: { channel: Channel; size?: n
       <path d="M6.500 11.200V4.500L12 8.700l5.500-4.200v6.700L12 15.300z" fill="#EA4335" />
     </svg>
   );
-}}
+}
 
 /** Logo plus channel name, for headers and list rows. */
 export function ChannelTag({ channel, className = "" }: { channel: Channel; className?: string }) {
