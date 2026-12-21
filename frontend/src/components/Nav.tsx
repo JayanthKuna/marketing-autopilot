@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { SettingsModal } from "./SettingsModal";
 
-const LINKS = [["/reviewer", "Reviewer guide"], ["/", "Calendar"], ["/studio", "Studio"], ["/activity", "Activity & Insights"], ["/audience", "Audience"]];
+const LINKS = [["/reviewer", "Reviewer guide"], ["/calendar", "Calendar"], ["/studio", "Studio"], ["/activity", "Activity & Insights"], ["/audience", "Email seed list"]];
 
 export function Nav() {
   const path = usePathname();

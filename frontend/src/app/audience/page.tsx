@@ -23,7 +23,7 @@ export default function Audience() {
 
   return (
     <div className="max-w-lg space-y-4">
-      <h1 className="text-xl font-bold">Newsletter audience</h1>
+      <h1 className="text-xl font-bold">Email seed list</h1>
       <p className="text-sm text-stone-600">Newsletters go to these addresses. This test list holds at most {max}. Addresses are partly hidden because everyone shares one login.</p>
       <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 text-sm">
         <div className="font-medium">{active} of {max} in use</div>
