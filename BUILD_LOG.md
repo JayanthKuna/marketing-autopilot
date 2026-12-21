@@ -3,6 +3,20 @@
 ## What was built
 Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supabase backend. Gemini writes posts for Telegram and email, a two-layer brand guardrail checks them, and a database-backed scheduler publishes via the official Telegram Bot API and Brevo.
 
+## Tech stack and why
+| Part | Choice | Why |
+|---|---|---|
+| Backend | FastAPI (Python) + APScheduler | Small, typed API. The scheduler runs in the same process, so there is no extra queue service to run or pay for. |
+| Database and queue | Supabase (Postgres + Storage) | The posts table is the queue (decision 2), so a restart loses nothing. Storage holds public picture URLs. Free tier. |
+| Frontend | Next.js 16, React 19, Tailwind | The browser only talks to Next.js, which adds the API key server-side (decision 9). Deploys free on Vercel. |
+| Text AI | Gemini `gemini-3.5-flash-lite`, automatic fallback to `gemini-2.5-flash-lite` | Free tier and JSON output for structured drafts; the same model family judges brand rules (decision 5). Fallback: decision 11. |
+| Pictures | Cloudflare Workers AI (Flux) for photos, Pillow for infographics | Free daily allowance. Code-drawn infographics keep lettering exact (see Pictures). |
+| Publishing | Official APIs only: Telegram Bot API, Brevo, LinkedIn "Share on LinkedIn" | No scraping and no logged-in personal accounts, which the brief forbids. |
+| Hosting | Render (backend), Vercel (frontend), cron-job.org | All free. cron-job.org pings every minute, which keeps Render awake so posts go out on time. |
+| Tests | pytest (92 backend tests with faked platform replies), frontend lint, type-check and build | Failure paths (retries, duplicates, expired tokens) are tested without calling real services. |
+
+Rule applied throughout: free tier first, official APIs only, and the simplest part that does the job.
+
 ## Key decisions
 1. **Channels: Telegram + email (Brevo).** Both are free, need no app review, and official APIs. LinkedIn/Instagram need app review and expiring OAuth tokens, too slow for a tiny team. The channel registry (`backend/app/channels.py`) has a `publishable` flag so more channels can be added.
 2. **The database is the queue.** `posts.scheduled_at` + status. A worker ticks every 30s in-process and also via `POST /internal/tick` from cron-job.org (keeps Render's free tier awake). Nothing depends on the browser.
@@ -11,9 +25,11 @@ Founder dashboard (Calendar, Studio, Activity & Insights) over a FastAPI + Supab
 5. **Brand safety is a hard gate, run at generation, at approve/schedule, and again right before publish.** Layer 1 is deterministic (health claims, avoided words, "sugar-free", "baked" on non-baked products, emoji/hashtag/caps limits, competitors, customer quotes, subject length, placeholders). Layer 2 is a Gemini judge given the hard rules and product facts. The judge failing does not block publishing (layer 1 still applies) but does block auto-approval.
 6. **Honest facts.** Only relevant `products.csv` rows are given to the model; it must not invent stats, offers or personal facts. Where the founder must supply a fact it writes `[FOUNDER TO CONFIRM: ...]`, which blocks approval until replaced.
 7. **Approval and autopilot.** Auto-approve only for low-risk pillars, zero flags, judge ran and passed, and no price/offer language. Telegram on by default, email off. Founder story and Offers posts always need a human. "Plan my content" fills 1 Telegram post a week and 1 newsletter every 2 weeks (brand cadence), by pillar share.
-8. **Performance without scraping.** Telegram's Bot API gives no view counts, so every post carries a tracked link (`/r/{code}`) and clicks are counted. Email opens, clicks and bounces arrive through token-protected Brevo webhooks (Brevo does not sign payloads). Telegram member count is synced about every 10 minutes (one stored point per day for history).
+8. **Performance without scraping.** Telegram's Bot API gives no view counts, so every post carries a tracked link (`/shop?r={code}`) and clicks are counted. The link is the official shop address (`SHOP_URL`) plus a short code; the shop page reports the code to the backend, so readers never see the backend address (older `/r/{code}` links still work). Email opens, clicks and bounces arrive through token-protected Brevo webhooks (Brevo does not sign payloads). Telegram member count is synced about every 10 minutes (one stored point per day for history).
 9. **Secrets server-side.** The browser talks only to Next.js; a route handler adds `X-API-Key` and proxies to FastAPI. Login is one founder password setting an httpOnly cookie, checked in `proxy.ts`.
-10. **Images.** Per-generation toggle: none / AI image (Gemini image model, stored in a public Supabase bucket) / prompt for the designer. If the image model is unavailable the post silently becomes `prompt_only` and the UI shows the brief.
+10. **Images.** Per-generation choice: none / AI photo (Cloudflare Workers AI, stored in a public Supabase bucket) / infographic, each with a "generate prompt for a designer" option. If the image service is not configured or its daily limit is reached, the post silently becomes `prompt_only` and the UI shows the brief, so a picture problem never blocks a post.
+11. **Text AI that keeps working.** The free Gemini model sometimes answers 503 "high demand" or 429 "rate limit". The backend tries the main model (`gemini-3.5-flash-lite`) twice, then switches to `gemini-2.5-flash-lite` (setting `GEMINI_FALLBACK_MODEL`). A rate limit moves to the fallback at once, with no waiting; only if both fail does the founder see an error ("busy, wait a minute" for limits). The switch is logged. Both names are settings, so a model can be changed without a code change.
+12. **Reviewer-safe by design.** One shared login, 10-email test audience, a failure simulator that fakes errors without touching real tokens, an AI rewrite cap of 2 per post (kept in the browser, so it is a usability limit, not a security one), and buttons that disable while an action runs.
 
 ## LinkedIn (second extra channel)
 - Publishes to a personal profile with the self-serve "Share on LinkedIn" product (`/v2/ugcPosts`, asset upload for pictures). Company-page and analytics permissions need LinkedIn approval.
@@ -106,10 +122,10 @@ We researched each provider's free-tier limits and counted our own calls. The fu
 ## Known limits
 - We moved from Resend to Brevo: Resend without a verified domain only delivers to the account owner. Brevo (300 emails/day free) sends to a list after verifying one sender, but replaces a Gmail sender address with its own domain and adds a "Sent with Brevo" footer. A real launch needs an authenticated domain.
 - Telegram view counts are not available to bots (clicks are the proxy).
-- Gemini model names are env-configurable. The free tier allows only 15 requests a minute on the model we tested, so two people generating at once can see a "busy" error; see [MODEL_LIMITS.md](MODEL_LIMITS.md).
+- Gemini model names are env-configurable and there is an automatic fallback (decision 11). The free tier allows only 15 requests a minute on the model we tested, so two people generating at once can still see a "busy" error; see [MODEL_LIMITS.md](MODEL_LIMITS.md).
 - Render's free tier sleeps; the cron ping is required for on-time publishing.
 - If both Telegram and Brevo are down, an alert cannot be delivered; it is still recorded and shown in the UI banner.
 - The regex layer is intentionally conservative (e.g. "digestion", "gluten free" are blocked) and may reject harmless wording.
 
 ## Status
-Code complete and unit-tested (91 backend tests: guardrails, worker idempotency/retry, error classification, LinkedIn, images, metrics, planning, reviewer; frontend lint and build pass). **Not yet run against real services**: that needs the Supabase, Gemini, Telegram and Brevo credentials. The end-to-end and failure scenarios in the plan still have to be exercised and their results recorded here.
+Code complete and unit-tested (92 backend tests: guardrails, worker idempotency/retry, error classification, LinkedIn, images, metrics, planning, reviewer; frontend lint and build pass). **Checked live:** Telegram publishing and email through Brevo work end to end (including a test with several subscribers). **Not yet confirmed live:** LinkedIn publishing and the Cloudflare image service, which need their credentials set on the host. The failure scenarios are covered by unit tests with faked replies; running them against the real services and recording the results here is still to do.

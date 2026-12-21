@@ -1,6 +1,6 @@
 # Millet Mama Marketing Autopilot
 
-Plans, writes, approves and publishes marketing content (Telegram channel + email newsletter) on a schedule, with a founder dashboard. FastAPI + Supabase backend, Next.js frontend, Gemini for text and images.
+Plans, writes, approves and publishes marketing content (Telegram channel, email newsletter and LinkedIn) on a schedule, with a founder dashboard. FastAPI + Supabase backend, Next.js frontend, Gemini for text (with automatic fallback), Cloudflare Workers AI for photos.
 
 ## Setup
 1. **Supabase:** create a project, run `supabase/schema.sql`, then `supabase/002_mvp2.sql`, in the SQL editor.
@@ -17,4 +17,8 @@ Plans, writes, approves and publishes marketing content (Telegram channel + emai
 - cron-job.org: `POST {backend}/internal/tick` every minute with header `X-Tick-Secret: <INTERNAL_TICK_SECRET>`. This keeps Render awake and is a second scheduler trigger; claims are atomic so doubles are harmless.
 - Brevo webhook: `{backend}/webhooks/brevo?token=<BREVO_WEBHOOK_TOKEN>` for delivered/opened/clicked/bounced (the token is your own random string).
 
-See `BUILD_LOG.md` for the design decisions and known limits.
+## Documents
+- [BUILD_LOG.md](BUILD_LOG.md): tech stack, design decisions, known limits and status. Start here.
+- [MODEL_LIMITS.md](MODEL_LIMITS.md): free-tier limits and our call counts per provider.
+- [STOREFRONT_NOTES.md](STOREFRONT_NOTES.md): the demo shop at `/shop` and why it exists.
+- [brief.md](brief.md): the original assignment.

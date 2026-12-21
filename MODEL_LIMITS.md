@@ -28,7 +28,7 @@ We read each provider's current documentation and counted our own calls, so the 
 
 One post that is generated, scheduled and published therefore uses about 4 calls, and up to about 8 with a rewrite. At 4 calls a post, 500 per day is roughly 125 posts a day; two channels per click is about 8 to 16 calls. The daily autopilot writes only the next 3 days, so it adds a handful.
 - **The real risk is per minute, not per day.** Generating for several channels starts the writing calls at the same moment, and a busy hour has already reached 10 of 15 requests a minute. Two reviewers pressing Generate together can pass 15 and get HTTP 429 `RESOURCE_EXHAUSTED`. Retrying a 429 only uses up more of the per-minute quota, so the app does not retry it (see below).
-- **Rate-limit handling in the app:** on a 429 from Gemini the app stops at once, without retrying, and shows "The AI is busy right now... wait about a minute and try again". Other errors still retry after 2, 4 and 8 seconds.
+- **Rate-limit and overload handling in the app:** the main model is tried twice (2 s wait between tries), then the fallback `gemini-2.5-flash-lite` (`GEMINI_FALLBACK_MODEL`) twice. A 429 skips straight to the fallback with no waiting. If both fail, a 429 shows "The AI is busy right now... wait about a minute and try again"; other errors (such as a 503 "high demand") show the error text. Worst case is 2 extra calls per request.
 - **Advice for reviewers:** press Generate once and wait; if a 429 appears, wait about a minute. If the daily limit is hit, it resets at 13:30 IST. Daily use of the app stays far below 500.
 
 ## Other services
